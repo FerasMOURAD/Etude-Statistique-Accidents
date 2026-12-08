@@ -446,7 +446,7 @@ Non-port documenté ceinture / casque & $\mathbf{1{,}694}$ & $1{,}316$ & $26\,40
 
 \subsection{Liaisons entre variables qualitatives explicatives : Du $\chi^2$ au V de Cramer}
 
-Sur un échantillon de $n = 50\,486$ accidents, le test du $\chi^2$ d'indépendance rejette systématiquement l'hypothèse nulle ($p < 2{,}2 \times 10^{-16}$), même pour des liaisons minimes. Le V de Cramer, qui mesure l'intensité de la liaison indépendamment de la taille de l'échantillon, complète le test du $\chi^2$ :
+Pour chaque croisement de deux variables qualitatives $X_1$ et $X_2$, le test du $\chi^2$ confronte $H_0$ : indépendance entre $X_1$ et $X_2$ contre $H_1$ : dépendance entre $X_1$ et $X_2$. Sur un échantillon de $n = 50\,486$ accidents, ce test rejette systématiquement $H_0$ ($p < 2{,}2 \times 10^{-16}$), même pour des liaisons minimes. Le V de Cramer, qui mesure l'intensité de la liaison indépendamment de la taille de l'échantillon, complète le test du $\chi^2$ :
 \[
 V = \sqrt{\frac{\chi^2}{n \cdot \min(l-1, c-1)}}
 \]
@@ -486,7 +486,7 @@ Alors que le test du $\chi^2$ qualifie le lien Météo $\times$ Zone d'\og ultra
 
 \subsection{Croisement Quantitative $\times$ Quantitative : Corrélations}
 
-Nous mesurons l'association linéaire et monotone entre les variables continues et le nombre de victimes par les coefficients de {Pearson} ($R$) et de rang de {Spearman} ($R_s$) :
+Nous mesurons l'association linéaire et monotone entre les variables continues et le nombre de victimes par les coefficients de {Pearson} ($R$, testant $H_0 : \rho = 0$ contre $H_1 : \rho \neq 0$) et de rang de {Spearman} ($R_s$, testant $H_0 : \rho_s = 0$ contre $H_1 : \rho_s \neq 0$) :
 
 \begin{table}[H]
 \centering
@@ -546,7 +546,7 @@ La construction du modèle linéaire repose sur deux choix méthodologiques dest
 
 D'une part, nous intégrons le nombre total de personnes impliquées (\texttt{nb\_usagers}) comme variable de contrôle d'exposition. Le nombre de victimes étant mécaniquement limité par cette quantité ($Y \le \texttt{nb\_usagers}$), inclure cette variable permet de neutraliser la taille de l'accident : le modèle compare ainsi des accidents de même taille et évalue l'impact des facteurs environnementaux et cinétiques à nombre d'usagers identique. Par souci de transparence, la section~\ref{sec:sensibilite} présente une analyse de sensibilité comparant les estimations avec et sans ce contrôle.
 
-D'autre part, nous intégrons cinq indicatrices caractérisant les types de véhicules (voiture, deux-roues motorisé, vélo, poids lourd et transport en commun). Cette information réduit significativement l'erreur de prédiction sur l'échantillon de test (le RMSE passe de $0{,}6139$ à $0{,}6088$) et permet de dissocier les effets météorologiques de la présence d'usagers vulnérables (section~\ref{sec:test_direct}).
+D'autre part, nous intégrons cinq indicatrices caractérisant les types de véhicules (voiture, deux-roues motorisé, vélo, poids lourd et transport en commun). Cette information réduit significativement l'erreur de prédiction sur l'échantillon de test (le RMSE du modèle complet passe de $0{,}6139$ à $0{,}6087$, et $0{,}6086$ après sélection \texttt{stepAIC}) et permet de dissocier les effets météorologiques de la présence d'usagers vulnérables (section~\ref{sec:test_direct}).
 
 Le modèle complet s'écrit, pour l'accident $i$ ($i = 1, \dots, n_{\text{app}}$) :
 \begin{equation}
@@ -587,7 +587,7 @@ Y_i ={}& \beta_0 + \boldsymbol{\alpha}^{\top}\mathbf{Meteo}_i + \beta_1\,\mathrm
 \end{split}
 \end{equation}
 
-\subsection{Estimation du modèle final}
+\subsection{Estimation du modèle final}\label{sec:modele_final}
 Le tableau~\ref{tab:reg_final} donne les coefficients estimés sur l'échantillon d'apprentissage, avec les statistiques $t$ et les $p$-valeurs classiques, puis corrigées de l'hétéroscédasticité (erreurs standard robustes de type HC3, justifiées à la section~\ref{sec:conditions}). Les coefficients sont identiques dans les deux cas ; seules les erreurs standard changent. Pour chaque coefficient, le test est $H_0 : \beta_j = 0$ contre $H_1 : \beta_j \neq 0$.
 
 \begin{table}[H]
@@ -703,7 +703,12 @@ Lorsque les conditions de validité ne sont pas vérifiées, une transformation 
 \label{fig:boxcox}
 \end{figure}
 
-Nous avons donc comparé les deux transformations usuelles (racine carrée et logarithme), ajustées avec les mêmes variables.
+Nous avons donc comparé les deux transformations usuelles (racine carrée et logarithme), ajustées avec exactement les mêmes variables explicatives $\mathbf{x}_i$ que le modèle final (section~\ref{sec:modele_final}) :
+\[
+\sqrt{Y_i} = \beta_0 + \mathbf{x}_i^{\top}\boldsymbol{\beta} + \varepsilon_i
+\qquad \text{et} \qquad
+\ln(Y_i) = \beta_0 + \mathbf{x}_i^{\top}\boldsymbol{\beta} + \varepsilon_i .
+\]
 
 \begin{table}[H]
 \centering
@@ -806,7 +811,7 @@ Ce résultat est à prendre avec prudence. Il est proche du seuil de 5\,\%, il p
 % ==============================================================================
 \section{Analyse spatiale}\label{sec:spatial}
 
-La deuxième partie de la problématique demande si le nombre de victimes présente une dépendance spatiale à l'échelle départementale. Pour chaque département, nous calculons le nombre moyen de victimes par accident, le nombre moyen de personnes impliquées par accident et le résidu moyen du modèle linéaire de la section~\ref{sec:conditions} (écart entre le nombre observé et le nombre prédit). L'étude porte sur les $N = 94$ départements de la France métropolitaine continentale ; la Corse et l'outre-mer sont exclus car ils n'ont pas de frontière commune avec les autres départements. Les moyennes reposent sur des effectifs très différents (de $61$ à $4\,191$ accidents par département).
+La deuxième partie de la problématique demande si le nombre de victimes présente une dépendance spatiale à l'échelle départementale. Pour chaque département, nous calculons le nombre moyen de victimes par accident, le nombre moyen de personnes impliquées par accident et le résidu moyen du modèle linéaire de la section~\ref{sec:modele_final} (écart entre le nombre observé et le nombre prédit). L'étude porte sur les $N = 94$ départements de la France métropolitaine continentale ; la Corse et l'outre-mer sont exclus car ils n'ont pas de frontière commune avec les autres départements. Les moyennes reposent sur des effectifs très différents (de $61$ à $4\,191$ accidents par département).
 
 \subsection{Voisinage et indices utilisés}
 Deux départements sont voisins s'ils partagent une frontière (voisinage de type \emph{queen}), à partir des contours simplifiés des départements issus de l'IGN. Le réseau compte $474$ liens, soit $5{,}04$ voisins par département en moyenne. La matrice de poids $W = (w_{ij})$ est standardisée par ligne : chaque ligne somme à 1.
@@ -948,7 +953,7 @@ Random Forest ($n=300$, $d=10$, $\text{mf}=0{,}5$) & $0{,}6194$ & $0{,}5878$ & $
 
 Trois enseignements principaux se dégagent :
 \begin{enumerate}
-    \item \textbf{Gain net des méthodes d'arbres sur le modèle linéaire :} \texttt{Random Forest} ($\text{RMSE} = 0{,}5878$, $R^2 = 49{,}8\,\%$) et surtout \texttt{XGBoost} ($\text{RMSE} = 0{,}5792$, $R^2 = 51{,}2\,\%$) surpassent la régression linéaire R ($\text{RMSE} = 0{,}6087$, $R^2 = 46{,}1\,\%$), soit un gain de $4{,}8\,\%$ sur le RMSE, de $8{,}3\,\%$ sur le MAE ($0{,}3177 \to 0{,}2913$) et de $+5{,}1$ points de $R^2$.
+    \item \textbf{Gain net des méthodes d'arbres sur le modèle linéaire :} \texttt{Random Forest} ($\text{RMSE} = 0{,}5878$, $R^2 = 49{,}8\,\%$) et surtout \texttt{XGBoost} ($\text{RMSE} = 0{,}5792$, $R^2 = 51{,}2\,\%$) surpassent la régression linéaire R ($\text{RMSE} = 0{,}6087$, $R^2 = 46{,}1\,\%$), soit un gain de $4{,}8\,\%$ sur le RMSE, de $8{,}3\,\%$ sur le MAE ($0{,}3177 \to 0{,}2913$) et de $+5{,}1$ points de $R^2$. Cet écart s'explique par deux facteurs : d'une part, les arbres capturent des effets non linéaires et des interactions entre variables (par exemple entre \texttt{nb\_usagers} et \texttt{implique\_transp\_commun}, ou entre \texttt{col\_regroup} et \texttt{nb\_vehicules\_impliquees}) inaccessibles à une forme additive ; d'autre part, leurs prédictions respectent naturellement les bornes physiques $[1 ; \texttt{nb\_usagers}]$, alors que la régression linéaire produit des valeurs hors bornes ($< 1$ ou $> \texttt{nb\_usagers}$).
     \item \textbf{Effet du bornage physique $[1 ; \texttt{nb\_usagers}]$ :} il ne modifie pratiquement pas le RMSE des arbres (\texttt{Random Forest} : $0{,}5878$ ; \texttt{XGBoost} : $0{,}5791$, MAE $0{,}2876$), mais améliore le MAE de la régression linéaire ($0{,}3177 \to 0{,}2994$) et de \texttt{kNN} ($0{,}3034 \to 0{,}2973$), en corrigeant leurs prédictions hors bornes.
     \item \textbf{Poids prépondérant de l'exposition :} à lui seul, \texttt{XGBoost} sur la seule variable \texttt{nb\_usagers} atteint déjà $R^2 = 45{,}8\,\%$ ($\text{RMSE} = 0{,}6105$). Les $17$ autres variables apportent le gain restant jusqu'à $R^2 = 51{,}2\,\%$ et réduisent nettement l'erreur absolue moyenne ($0{,}3433 \to 0{,}2913$).
 \end{enumerate}

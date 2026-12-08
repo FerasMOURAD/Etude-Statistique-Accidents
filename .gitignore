@@ -16,3 +16,6 @@ Rplots.pdf
 *.fdb_latexmk
 Rapport/figures_annexes/
 Rapport/synthese_tests.tex
+
+# Sauvegarde locale de l'ancien notebook
+Code_Python/DM.ipynb

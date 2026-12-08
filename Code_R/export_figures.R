@@ -284,17 +284,18 @@ ggsave("Rapport/figures/biv_col.png", p6, width = 7.5, height = 4.0, dpi = 300)
 
 # 7. Croisement Luminosité x Agglomération (V de Cramer)
 p7 <- ggplot(accidents_modele, aes(x = agg_label, fill = lum_label)) +
-  geom_bar(position = "fill", width = 0.55) +
+  geom_bar(position = "fill", width = 0.50) +
   scale_y_continuous(labels = scales::percent) +
   scale_fill_brewer(palette = "Set2", name = "Luminosité") +
+  guides(fill = guide_legend(ncol = 2, byrow = TRUE)) +
   labs(x = "Localisation", y = "Pourcentage d'accidents") +
   theme_pleine +
   theme(
-    legend.position = "right",
-    legend.title = element_text(face = "bold", size = 12),
-    legend.text = element_text(size = 11)
+    legend.position = "bottom",
+    legend.title = element_text(face = "bold", size = 11),
+    legend.text = element_text(size = 10)
   )
-ggsave("Rapport/figures/cramer_lum_agg.png", p7, width = 7.5, height = 4.2, dpi = 300)
+ggsave("Rapport/figures/cramer_lum_agg.png", p7, width = 7.5, height = 4.9, dpi = 300)
 
 # 8. Quanti x Quanti : VMA continue vs Sévérité
 p8 <- ggplot(accidents_modele, aes(x = vma, y = Nb_victimes)) +
