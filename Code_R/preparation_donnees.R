@@ -45,11 +45,15 @@ population <- read.csv("Ressources/Insee.csv") %>%
 # ==============================================================================
 cat("--> [2/6] Calcul de la variable cible (Nb_victimes non indemnes)...\n")
 
-# Variable cible : somme des usagers blessés légers, hospitalisés ou tués (grav != 1)
+# Variable cible : somme des usagers blessés légers, hospitalisés ou tués (grav dans 2, 3, 4)
 nb_victimes_par_accident <- usagers_2024 %>%
   group_by(Num_Acc) %>%
-  filter(grav != 1) %>% # grav 1 = indemne
+  filter(grav %in% c(2, 3, 4)) %>% # 2 = tué, 3 = blessé hospitalisé, 4 = blessé léger
   summarise(Nb_victimes = n(), .groups = "drop")
+
+if (any(!usagers_2024$grav %in% 1:4)) {
+  warning("Valeurs de gravité inconnues détectées dans usagers_2024 !")
+}
 
 accidents_2024 <- caracteristiques_2024 %>%
   left_join(nb_victimes_par_accident, by = "Num_Acc") %>%
@@ -150,16 +154,10 @@ lieux_acc <- lieux_2024 %>%
   select(Num_Acc, vma, surf) %>%
   left_join(caracteristiques_2024 %>% select(Num_Acc, agg, atm), by = "Num_Acc") %>%
   mutate(
-    # 1. Correction et imputation métier de la VMA
+    # 1. Nettoyage de la VMA sans imputer avant l'agrégation des voies
     vma = ifelse(vma %in% c(300, 500, 700, 800, 900), vma / 10, vma),
     vma = ifelse(vma %in% 1:9, vma * 10, vma), # Correction des oublis de zéro
     vma = ifelse(vma < 10 | vma > 130, NA, vma),
-    vma = case_when(
-      !is.na(vma) ~ vma,
-      agg == 2    ~ 50, # 50 km/h en ville
-      agg == 1    ~ 80, # 80 km/h hors agglomération
-      TRUE        ~ 50
-    ),
     # 2. Imputation contextuelle de la surface (croisement avec la météo atm)
     surf_impute = case_when(
       surf %in% 1:9    ~ surf,
@@ -169,13 +167,23 @@ lieux_acc <- lieux_2024 %>%
       TRUE             ~ 1  # Normale / sèche par défaut
     ),
   ) %>%
-  # Dédoublonnage des intersections : situation la plus défavorable
+  # Dédoublonnage des intersections : max des VMA réellement observées d'abord, puis imputation si toutes NA
   group_by(Num_Acc) %>%
   summarise(
-    vma     = max(vma),
+    vma_obs = ifelse(all(is.na(vma)), NA_real_, max(vma, na.rm = TRUE)),
+    agg     = first(agg),
     surf    = max(surf_impute),
     .groups = "drop"
   ) %>%
+  mutate(
+    vma = case_when(
+      !is.na(vma_obs) ~ vma_obs,
+      agg == 2        ~ 50, # 50 km/h en ville
+      agg == 1        ~ 80, # 80 km/h hors agglomération
+      TRUE            ~ 50
+    )
+  ) %>%
+  select(-vma_obs, -agg) %>%
   mutate(
     # Regroupement en 3 catégories homogènes
     surf_regroup = factor(
@@ -205,8 +213,8 @@ vehic_acc <- vehicules_2024 %>%
     implique_moto          = as.integer(any(catv %in% c(2, 4, 5, 6, 30, 31, 32, 33, 34, 35, 36, 41, 42, 43))),
     implique_poids_lourd   = as.integer(any(catv %in% c(13, 14, 15, 16, 17, 20, 21))),
     implique_transp_commun = as.integer(any(catv %in% c(18, 19, 37, 38, 39, 40))),
-    # Chocs contre obstacle fixe
-    choc_obstacle_fixe     = as.integer(any(obs_impute %in% 1:17)),
+    # Chocs contre obstacle fixe (codes 1 à 15 et 17 ; le code 16 = sortie de chaussée sans obstacle)
+    choc_obstacle_fixe     = as.integer(any(obs_impute %in% c(1:15, 17))),
     .groups                = "drop"
   )
 
@@ -225,7 +233,8 @@ usagers_acc <- usagers_2024 %>%
       catu == 3             ~ 1986, # Piéton : 38 ans (valeur approximative, seulement 5 usagers concernés)
       TRUE                  ~ 1985
     ),
-    age = 2024 - an_nais_impute,
+    age_doc = 2024 - an_nais_clean,
+    age     = 2024 - an_nais_impute,
     # Ceinture : voitures, utilitaires, poids lourds. Casque : deux-roues motorisés.
     # Les piétons et les vélos/EDP sont exclus.
     equipement_concerne = case_when(
@@ -251,8 +260,8 @@ usagers_acc <- usagers_2024 %>%
     # 1 = au moins un non-port documenté ; 0 = aucun non-port documenté (pas "tous équipés")
     non_port_ceinture_casque = as.integer(any(equipement_statut == "Non-port déclaré", na.rm = TRUE)),
     equipement_evaluable   = as.integer(any(!is.na(equipement_statut))),
-    implique_jeune_18_24   = as.integer(any(age >= 18 & age <= 24)),
-    implique_senior_65plus = as.integer(any(age >= 65)),
+    implique_jeune_18_24   = as.integer(any(!is.na(age_doc) & age_doc >= 18 & age_doc <= 24)),
+    implique_senior_65plus = as.integer(any(!is.na(age_doc) & age_doc >= 65)),
     au_moins_un_conducteur_homme = as.integer(any(catu == 1 & sexe == 1)),
     age_moyen_usagers      = round(mean(age), 1),
     .groups                = "drop"

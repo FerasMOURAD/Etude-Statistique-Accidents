@@ -7,7 +7,7 @@ library(spdep)
 out_dir <- "Rapport/figures_annexes"
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 
-accidents_modele <- read.csv("Ressources/accidents_modele.csv")
+accidents_modele <- read.csv("Ressources/accidents_modele.csv", colClasses = c(dep = "character"))
 
 # 1. Saison x Météo
 p1 <- ggplot(accidents_modele %>% filter(!is.na(saison), !is.na(atm_label)),
