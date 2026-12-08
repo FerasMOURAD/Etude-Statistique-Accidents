@@ -1,86 +1,103 @@
-# Étude Statistique et Prédictive des Accidents Corporels (France - 2024)
+# Étude Statistique, Spatiale et Prédictive des Accidents Corporels (France — 2024)
 
-Ce projet universitaire (BUT Science des Données - 3ème année) propose une analyse approfondie des accidents corporels de la circulation survenus en France en 2024 à partir des bases officielles **BAAC** (Bulletin d'Analyse des Accidents Corporels) et des données démographiques légales de l'INSEE.
-
----
-
-## 🎯 Problématique
-
-> **« Dans quelle mesure la saisonnalité et les conditions météorologiques influencent-elles le nombre de victimes par accident, et observe-t-on une dépendance spatiale de cette sévérité à l'échelle départementale ? »**
-
-L'étude s'articule autour de deux volets complémentaires :
-1. **Volet Statistique Inférentielle & Spatiale (R)** : Analyse exploratoire, tests d'hypothèses non paramétriques (Kruskal-Wallis), autocorrélation spatiale (Indice de Moran) et modélisation GLM.
-2. **Volet Machine Learning & Data Mining (Python)** : Évaluation de modèles prédictifs (k-NN, Random Forest, XGBoost) pour classifier et anticiper la sévérité d'un accident.
+Ce projet universitaire (BUT Science des Données — 2e année) analyse les **50 486 accidents corporels de la circulation** survenus en 2024 en France métropolitaine continentale (94 départements), à partir des bases officielles **BAAC** (ONISR / Ministère de l'Intérieur) enrichies par les populations légales 2024 de l'**INSEE**.
 
 ---
 
-## 📁 Architecture du Projet
+## Problématique
+
+> **« Dans quelle mesure la saisonnalité et les conditions météorologiques influencent-elles le nombre de victimes par accident, et observe-t-on une dépendance spatiale du nombre de victimes à l'échelle départementale ? »**
+
+L'étude s'articule autour de trois volets complémentaires :
+1. **Analyse statistique, modélisation linéaire et spatialisation (R)** : nettoyage/enrichissement, tests non paramétriques (Wilcoxon, Kruskal–Wallis, $\chi^2$ / V de Cramer), régression linéaire multiple (`stepAIC`, erreurs standard robustes HC3, tests de Wald) et autocorrélation spatiale départementale (Moran $I$, Geary $C$).
+2. **Modélisation Machine Learning en régression (Python)** : comparaison sur les mêmes 18 variables et le même découpage `train`/`test` (35 340 / 15 146) entre baselines, Régression Linéaire, `kNN`, `Random Forest` et `XGBoost`, avec importance par permutation, étude d'ablation et diagnostic stratifié des erreurs.
+3. **Prolongement opérationnel pour la soutenance (Python)** : reformulation en classification par niveaux d'alerte (`1` vs `2+` victimes, puis 3 classes `1 / 2 / 3+` et `1 / 2–4 / 5+ massif`).
+
+---
+
+## Principaux résultats (jeu de test, $n = 15\,146$)
+
+- **Saisonnalité & météo :** à nombre d'usagers impliqués et types de véhicules fixés, la saison n'a pas d'effet propre (test de Wald HC3 : $p = 0{,}73$) et l'effet météo est négligeable/instable ($p = 0{,}042$ sur train, $p = 0{,}073$ sur l'ensemble). L'importance par permutation et l'ablation sous `XGBoost` confirment ce résultat (retirer `saison` et `atm_label` ne dégrade pas le RMSE test : `0,5742` contre `0,5792`).
+- **Dépendance spatiale :** autocorrélation positive significative sur le nombre moyen de victimes par département (Moran $I = 0{,}235$, $p = 1{,}7\times 10^{-4}$), entièrement absorbée sur les résidus du modèle linéaire ($I = 0{,}014$, $p = 0{,}71$).
+- **Prédiction en régression (`Nb_victimes`) :**
+  - Moyenne seule : `RMSE = 0,8293`
+  - Régression Linéaire (18 variables R) : `RMSE = 0,6087` | `MAE = 0,3177` | `R² = 46,1 %`
+  - `kNN` (`k = 11`, variables continues standardisées) : `RMSE = 0,6203` | `MAE = 0,3034` | `R² = 44,0 %`
+  - `Random Forest` (`n = 300, d = 10, max_features = 0,5`) : `RMSE = 0,5878` | `MAE = 0,2911` | `R² = 49,8 %`
+  - **`XGBoost` (`n = 200, d = 4, lr = 0,10`) :** **`RMSE = 0,5792`** | **`MAE = 0,2913`** | **`R² = 51,2 %`**
+- **Prolongement en classification (`Classification_gravite.ipynb`) :**
+  - Binaire `1` vs `2+` victimes (`XGBClassifier`) : `ROC-AUC = 0,911`, `Accuracy = 85,4 %` (seuil `0,50`) ; au seuil optimisé CV `0,34`, `Recall = 79,7 %` (`F1 = 0,6771`).
+
+---
+
+## Architecture du Projet
 
 ```text
 Etude-Statistique-Accidents/
 ├── Code_R/
-│   ├── preparation_donnees.R    # Pipeline ETL : nettoyage, imputations et enrichissement
-│   └── code_modelisation.R      # Analyse statistique, tests d'hypothèses et modèles sous R
+│   ├── preparation_donnees.R      # Pipeline ETL : nettoyage, imputations et enrichissement
+│   ├── code_modelisation.R        # Analyses bivariées, régression linéaire (HC3), analyse spatiale
+│   ├── export_figures.R           # Export des graphiques EDA du rapport
+│   └── export_figures_annexes.R   # Export des graphiques annexes et cartes
 │
 ├── Code_Python/
-│   └── Data_mining.ipynb        # Volet Machine Learning / Data Mining sous Python
+│   ├── Data_mining.ipynb          # Volet Machine Learning en régression (parité stricte avec R)
+│   └── Classification_gravite.ipynb # Prolongement opérationnel (classification — soutenance)
 │
-├── Ressources/                  # Données brutes et consolidées
-│   ├── caract-2024.csv          # Caractéristiques générales des accidents (météo, luminosité, localisation)
-│   ├── lieux-2024.csv           # Infrastructure routière et VMA (Vitesse Maximale Autorisée)
-│   ├── vehicules-2024.csv       # Véhicules impliqués et typologies
-│   ├── usagers-2024.csv         # Usagers, gravité des blessures et équipements de sécurité
-│   ├── Insee.csv                # Population légale 2024 par département (normalisation de l'exposition)
-│   └── accidents_2024.csv       # Table maîtresse enrichie et prête pour la modélisation
+├── Rapport/
+│   ├── rapport.tex                # Rapport LaTeX complet (Sections 1 à 7)
+│   └── figures/                   # Figures R et Python (300 dpi)
 │
-├── UML/                         # Rétroconception relationnelle et modèle décisionnel
-├── Rplots/                      # Graphiques et visualisations générés (ignoré dans Git)
-├── .gitignore                   # Exclusion des fichiers temporaires et graphiques locaux
-└── README.md                    # Documentation générale du projet
+├── Ressources/                    # Données brutes BAAC/INSEE et tables consolidées
+│   ├── caract-2024.csv
+│   ├── lieux-2024.csv
+│   ├── vehicules-2024.csv
+│   ├── usagers-2024.csv
+│   ├── Insee.csv
+│   ├── accidents_2024.csv         # Table consolidée France métropolitaine continentale (50 486 x 35)
+│   └── accidents_modele.csv       # Table modélisable avec split train/test commun R/Python (50 486 x 36)
+│
+├── UML/                           # Rétroconception relationnelle et modèle décisionnel
+├── .gitignore
+└── README.md
 ```
 
 ---
 
-## ⚙️ Méthodologie et Préparation des Données (`Code_R/preparation_donnees.R`)
+## Préparation des Données (`Code_R/preparation_donnees.R`)
 
-Le script de préparation assure la reproductibilité et la qualité des données en amont de toute modélisation :
-- **Variable cible (`Nb_victimes`)** : Calculée à partir de la table `usagers` en comptabilisant uniquement les personnes non indemnes (`grav != 1`).
-- **Filtrage de cohérence** : Suppression des accidents sans type de collision valide (`col == -1`).
-- **Imputation de la VMA** :
-  - Détection et correction des erreurs de frappe (ex. 500 ou 900 ramenés à 50 et 90 km/h).
-  - Traitement des valeurs non renseignées (`-1`) et aberrantes selon le Code de la route : imputation à 50 km/h en agglomération (`agg == 2`) et à 80 km/h hors agglomération (`agg == 1`).
-- **Enrichissement de la table accidents (Cas A)** :
-  - Nombre de véhicules impliqués (`nb_vehicules_impliquees`).
-  - Indicatrices de présence par typologie de véhicule (`implique_voiture`, `implique_moto`, `implique_velo_edp`, `implique_poids_lourd`, `implique_transp_commun`).
-  - Présence de piétons (`implique_pieton`) et défaut d'équipement de sécurité (`defaut_securite`).
-- **Correction du biais démographique** : Intégration des populations municipales INSEE pour calculer des taux d'accidentalité standardisés pour 100 000 habitants à l'échelle départementale.
+- **Variable cible (`Nb_victimes`) :** somme exacte par accident des usagers non indemnes (`grav %in% c(2, 3, 4)` : tués, hospitalisés, blessés légers).
+- **Imputations contextuelles (zéro suppression d'accident continental) :**
+  - `col == -1` (5 cas continentaux) reclassés en *Sans collision*.
+  - `surf == -1` (38 cas) imputés par appariement contextuel avec `atm`.
+  - `obs == -1` (27 cas) imputés par le mode (`0`) ; `choc_obstacle_fixe` couvre les codes BAAC `1` à `15` et `17` (excluant le code `16`, sortie de chaussée sans obstacle).
+  - `vma` : correction des erreurs de frappe, agrégation par `max(vma)` aux intersections avant imputation selon le Code de la route (`50 km/h` en agglomération, `80 km/h` hors agglomération).
+- **Enrichissement usagers & véhicules :** `nb_usagers`, `nb_vehicules_impliquees`, `age_moyen_usagers`, indicatrices de jeunes (`18–24 ans`) et seniors (`65+ ans`) basées sur les âges documentés, `non_port_ceinture_casque` (non-port documenté), `implique_pieton` et 5 indicatrices de typologie de véhicules (`voiture`, `moto`, `velo_edp`, `poids_lourd`, `transp_commun`).
+- **Standardisation démographique :** intégration des populations légales INSEE 2024 (taux pour 100 000 habitants).
 
 ---
 
-## 🚀 Ordre d'Exécution (Pipeline)
+## Ordre d'Exécution
 
-### 1. Préparation des données (R)
-Exécuter le script de nettoyage et d'enrichissement. Celui-ci génère automatiquement le fichier consolidé `Ressources/accidents_2024.csv` :
-```r
-source("Code_R/preparation_donnees.R")
-```
-
-### 2. Analyses statistiques et graphiques (R)
-Lancer le script principal pour reproduire les visualisations, les tests de Kruskal-Wallis et les analyses spatiales :
-```r
-source("Code_R/code_modelisation.R")
-```
-
-### 3. Modélisation prédictive (Python)
-Ouvrir le notebook Jupyter situé dans `Code_Python/` pour évaluer les modèles de Machine Learning sur le dataset préparé :
-```bash
-jupyter notebook Code_Python/Data_mining.ipynb
-```
+1. **Préparation des données (R) :**
+   ```r
+   source("Code_R/preparation_donnees.R")
+   ```
+2. **Modélisation statistique, spatiale et export du split commun (R) :**
+   ```r
+   source("Code_R/code_modelisation.R")
+   source("Code_R/export_figures.R")
+   ```
+3. **Modélisation Machine Learning & prolongement classification (Python) :**
+   ```bash
+   jupyter notebook Code_Python/Data_mining.ipynb
+   jupyter notebook Code_Python/Classification_gravite.ipynb
+   ```
 
 ---
 
-## 🛠️ Technologies Utilisées
-- **Langages** : R, Python (Jupyter)
-- **Librairies R** : `tidyverse` (`dplyr`, `ggplot2`, `tidyr`, `readr`), `lubridate`, `spdep`, `sf`
-- **Librairies Python** : `pandas`, `numpy`, `scikit-learn`, `matplotlib`, `seaborn`
-- **Données** : Ministère de l'Intérieur (ONISR / data.gouv.fr) & INSEE
+## Technologies Utilisées
+- **Langages :** R, Python (Jupyter), LaTeX
+- **Librairies R :** `tidyverse` (`dplyr`, `ggplot2`, `tidyr`, `readr`), `lubridate`, `MASS`, `lmtest`, `sandwich`, `spdep`, `sf`
+- **Librairies Python :** `pandas`, `numpy`, `scikit-learn`, `xgboost`, `matplotlib`, `seaborn`
+- **Sources :** ONISR / data.gouv.fr (BAAC 2024) & INSEE

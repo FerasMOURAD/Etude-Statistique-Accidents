@@ -17,6 +17,9 @@
 \usepackage{xcolor}
 \usepackage{hyperref}
 
+\clubpenalty=10000
+\widowpenalty=10000
+
 \hypersetup{
     colorlinks=true,
     linkcolor=blue!70!black,
@@ -63,30 +66,30 @@ Cette étude s'appuie sur la base nationale 2024 des accidents de la circulation
 La consolidation de la base a suivi un protocole d'ingénierie de données garantissant l'indépendance statistique des observations et l'exhaustivité de la population d'étude ($n = 50\,486$ accidents corporels sur les 94 départements continentaux) :
 
 \begin{enumerate}
-    \item \textbf{Construction de la variable cible ($Y$) :} Par agrégation de la table des \texttt{usagers}, chaque accident a été caractérisé par la somme exacte des personnes blessées ou décédées (\texttt{grav} $\neq 1$).
+    \item \textbf{Construction de la variable cible ($Y$) :} Par agrégation de la table des \texttt{usagers}, chaque accident a été caractérisé par la somme exacte des personnes blessées ou décédées (\texttt{grav} $\in \{2, 3, 4\}$).
     
     \item \textbf{Imputation contextuelle des valeurs non renseignées (codes $-1$) :}
     \begin{itemize}
-        \item {Typologie de collision (\texttt{col}) :} Les 6 accidents dont le type initial était indéterminé ($-1$) ont été reclassés dans la catégorie \og Sans collision\fg{} (correspondant à des pertes de contrôle solitaires ou accidents unilatéraux sans tiers heurté). Pour les collisions à deux véhicules, les chocs par l'arrière (code 2) et par le côté (code 3) sont regroupés en une modalité commune : ce sont deux configurations sans choc frontal direct dont l'écart de gravité ($0{,}075$ victime) est très faible devant la sur-gravité d'un choc frontal ($+0{,}35$).
+        \item {Typologie de collision (\texttt{col}) :} Les 5 accidents continentaux (6 au niveau national) dont le type initial était indéterminé ($-1$) ont été reclassés dans la catégorie \og Sans collision\fg{} (correspondant à des pertes de contrôle solitaires ou accidents unilatéraux sans tiers heurté). Pour les collisions à deux véhicules, les chocs par l'arrière (code 2) et par le côté (code 3) sont regroupés en une modalité commune : ce sont deux configurations sans choc frontal direct dont l'écart de gravité ($0{,}075$ victime) est très faible devant la sur-gravité d'un choc frontal ($+0{,}35$).
         \item {État de la surface de la chaussée (\texttt{surf}) :} 38 valeurs d'absence ($-1$) ont été imputées par appariement contextuel avec la météo (\texttt{atm}). Un regroupement robuste \texttt{surf\_regroup} (\textit{Normale, Mouillée/Inondée, Glissante critique, Autre}) a ensuite été créé.
-        \item {Obstacles fixes (\texttt{obs}) :} 27 valeurs $-1$ ont été imputées par le mode statistique de la variable ($0$, \og Sans obstacle fixe\fg{}). Une indicatrice synthétique a été générée : \texttt{choc\_obstacle\_fixe} (valant $1$ si au moins un des véhicules a heurté un obstacle fixe parmi les 17 modalités BAAC, $0$ sinon).
-        \item {Vitesse Maximale Autorisée (\texttt{vma}) :} Correction des erreurs de frappe (valeurs 300, 500, 700, 800 et 900 divisées par 10, valeurs de 1 à 9 multipliées par 10), puis imputation des codes non renseignés selon le Code de la route ($50$\,km/h en agglomération et $80$\,km/h hors agglomération).
+        \item {Obstacles fixes (\texttt{obs}) :} 27 valeurs $-1$ ont été imputées par le mode statistique de la variable ($0$, \og Sans obstacle fixe\fg{}). Une indicatrice synthétique a été générée : \texttt{choc\_obstacle\_fixe} (valant $1$ si au moins un des véhicules a heurté un obstacle fixe parmi les codes BAAC $1$ à $15$ et $17$, le code $16$ correspondant à une sortie de chaussée sans obstacle, $0$ sinon).
+        \item {Vitesse Maximale Autorisée (\texttt{vma}) :} Correction des erreurs de frappe (valeurs 300, 500, 700, 800 et 900 divisées par 10, valeurs de 1 à 9 multipliées par 10), agrégation par valeur maximale observée aux intersections, puis imputation des accidents dépourvus de valeur utilisable selon le Code de la route ($50$\,km/h en agglomération et $80$\,km/h hors agglomération).
     \end{itemize}
 
     \item \textbf{Prévention du biais de duplication des intersections :}
-    Dans la base de données originale, un carrefour génère autant d'enregistrements qu'il y a de voies sécantes ($15\,645$ accidents concernés). Laisser ces doublons aurait gonflé la base à $70\,240$ lignes et faussé la représentativité des carrefours. L'agrégation a été réalisée sur l'identifiant unique (\texttt{Num\_Acc}) en retenant la situation la plus défavorable : la vitesse limite maximale de l'intersection ($\max(\texttt{vma})$) et l'état de chaussée le plus dégradé ($\max(\texttt{surf})$).
+    Dans la base de données originale, un carrefour génère autant d'enregistrements qu'il y a de voies sécantes ($14\,975$ accidents continentaux concernés, soit $65\,656$ lignes \texttt{lieux} ; $15\,645$ accidents et $70\,248$ lignes au niveau national). Laisser ces doublons aurait faussé la représentativité des carrefours. L'agrégation a été réalisée sur l'identifiant unique (\texttt{Num\_Acc}) en retenant la situation la plus défavorable : la vitesse limite maximale observée à l'intersection ($\max(\texttt{vma})$) et l'état de chaussée le plus dégradé ($\max(\texttt{surf})$).
 
     \item \textbf{Enrichissement démographique et comportemental :}
-    À partir de la table des usagers, on a extrait deux variables quantitatives : l'âge moyen des usagers (\texttt{age\_moyen\_usagers}) et le nombre de personnes impliquées (\texttt{nb\_usagers}). On a aussi construit des indicatrices : présence de jeunes usagers de 18 à 24 ans (\texttt{implique\_jeune\_18\_24}), de personnes âgées de 65 ans et plus (\texttt{implique\_senior\_65plus}), d'au moins un conducteur masculin (\texttt{au\_moins\_un\_conducteur\_homme}) et non-port documenté de ceinture ou de casque \\ (\texttt{non\_port\_ceinture\_casque}).
+    À partir de la table des usagers, on a extrait deux variables quantitatives : l'âge moyen des usagers (\texttt{age\_moyen\_usagers}) et le nombre de personnes impliquées (\texttt{nb\_usagers}). On a aussi construit des indicatrices : présence de jeunes usagers de 18 à 24 ans (\texttt{implique\_jeune\_18\_24}), de personnes âgées de 65 ans et plus (\texttt{implique\_senior\_65plus}), d'au moins un conducteur masculin \\ (\texttt{au\_moins\_un\_conducteur\_homme}) et non-port documenté de ceinture ou de casque \\ (\texttt{non\_port\_ceinture\_casque}).
 
     La variable \texttt{non\_port\_ceinture\_casque} vaut 1 si au moins un usager concerné (occupant d'une voiture, d'un utilitaire ou d'un poids lourd pour la ceinture, conducteur ou passager d'un deux-roues motorisé pour le casque) n'a aucun équipement enregistré. Les piétons et les cyclistes sont exclus. La valeur 0 signifie \og aucun non-port documenté\fg{} : pour $42\,186$ des $49\,184$ accidents de valeur 0, l'équipement d'au moins un usager concerné est enregistré comme porté et aucun non-port n'est noté ; pour les $6\,998$ autres, l'équipement n'est pas évaluable. Un non-port non enregistré passerait inaperçu : la variable mesure donc le non-port documenté, pas le non-port réel. Cette variable vaut 1 pour $1\,302$ accidents.
-    L'année de naissance est absente pour $2\,408$ usagers ($2{,}1\,\%$), dont $2\,398$ conducteurs ; on leur attribue un âge typique selon leur type d'usager (environ $41$ ans pour un conducteur), ce qui ne les classe ni parmi les jeunes de 18 à 24 ans ni parmi les seniors de 65 ans et plus. Ces conducteurs ont presque tous aussi un sexe inconnu : il s'agit probablement de conducteurs non identifiés, dont l'âge réel peut s'écarter de cet âge typique. Pour $2\,234$ usagers ($1{,}9\,\%$), dont $2\,229$ conducteurs, le sexe n'est pas renseigné ; ils ne sont pas comptés comme masculins : la variable \texttt{au\_moins\_un\_conducteur\_homme} vaut 1 si au moins un conducteur est enregistré comme masculin, et le groupe de valeur 0 contient aussi les accidents dont les conducteurs sont de sexe inconnu.
+    L'année de naissance est absente pour $2\,408$ usagers ($2{,}1\,\%$), dont $2\,398$ conducteurs ; les indicatrices de jeunes (18--24 ans) et de seniors (65 ans et plus) s'appuient exclusivement sur les âges documentés, tandis qu'un âge typique selon le type d'usager ($41$ ans pour un conducteur) est attribué uniquement pour le calcul de l'âge moyen. Ces conducteurs ont presque tous aussi un sexe inconnu : il s'agit probablement de conducteurs non identifiés, dont l'âge réel peut s'écarter de cet âge typique. Pour $2\,234$ usagers ($1{,}9\,\%$), dont $2\,229$ conducteurs, le sexe n'est pas renseigné ; ils ne sont pas comptés comme masculins : la variable \texttt{au\_moins\_un\_conducteur\_homme} vaut 1 si au moins un conducteur est enregistré comme masculin, et le groupe de valeur 0 contient aussi les accidents dont les conducteurs sont de sexe inconnu.
     
     \item \textbf{Typologie des véhicules :}
     Pour chaque accident, cinq indicatrices signalent la présence d'au moins un véhicule de chaque type : voiture, voiturette ou utilitaire (\texttt{implique\_voiture}), deux-roues motorisé (\texttt{implique\_moto}), vélo ou engin de déplacement personnel (\texttt{implique\_velo\_edp}), poids lourd, engin spécial ou tracteur (\texttt{implique\_poids\_lourd}) et transport en commun, autobus ou autocar compris (\texttt{implique\_transp\_commun}). Un accident peut cumuler plusieurs types ; seuls $133$ accidents ($0{,}26\,\%$) n'en présentent aucun.
 
     \item \textbf{Audit qualité et conformité :}
-    Le dataset finalisé \texttt{accidents\_modele} contient $35$ colonnes d'intérêt et conserve $100\,\%$ des accidents du périmètre métropolitain continental ($n = 50\,486$ répartis sur $94$ départements). L'audit confirme : pas de valeurs $-1$ résiduelles, pas de valeurs manquantes sur l'ensemble du dataset et $100\,\%$ de conformité sur les plages physiques.
+    Le dataset finalisé \texttt{accidents\_modele} contient $35$ colonnes d'intérêt avant découpage ($36$ dans le CSV avec la colonne \texttt{echantillon}) et conserve $100\,\%$ des accidents du périmètre métropolitain continental ($n = 50\,486$ répartis sur $94$ départements). L'audit confirme : pas de valeurs $-1$ résiduelles, pas de valeurs manquantes sur l'ensemble du dataset et $100\,\%$ de conformité sur les plages physiques.
 \end{enumerate}
 
 
@@ -134,7 +137,7 @@ L'analyse de la temporalité des accidents corporels permet de distinguer plusie
     \item \textbf{Saisonnalité :} L'été concentre le volume maximal d'accidents ($27{,}26\,\%$, $n = 13\,762$), suivi de l'automne ($25{,}64\,\%$, $n = 12\,944$) et du printemps ($24{,}71\,\%$, $n = 12\,477$) ; l'hiver enregistre le volume le plus faible ($22{,}39\,\%$, $n = 11\,303$).
     \item \textbf{Évolution mensuelle :} La sinistralité culmine durant les mois estivaux (juillet avec $4\,868$ accidents et juin avec $4\,807$), tandis que février ($3\,498$) et janvier ($3\,747$) affichent les effectifs les plus réduits.
     \item \textbf{Rythme hebdomadaire :} Le vendredi enregistre le pic d'accidents ($8\,310$, soit $16{,}46\,\%$) en raison du cumul des trajets travail-domicile et des départs en week-end. Le dimanche compte le moins d'accidents ($6\,143$, soit $12{,}17\,\%$).
-    \item \textbf{Rythme horaire :} La distribution horaire fait apparaître deux pics très nets aux heures de pointe pendulaires : à 8h ($2\,955$ accidents) et surtout entre 17h et 18h (respectivement $4\,531$ et $4\,573$ accidents), avec un creux nocturne marqué entre 3h et 5h du matin.
+    \item \textbf{Rythme horaire :} La distribution horaire fait apparaître deux pics très nets aux heures de pointe pendulaires : à 8h ($2\,941$ accidents) et surtout à 17h et 18h (respectivement $4\,365$ et $4\,236$ accidents), avec un creux nocturne marqué entre 3h et 5h du matin.
 \end{itemize}
 
 \begin{figure}[H]
@@ -175,7 +178,7 @@ L'analyse de la temporalité des accidents corporels permet de distinguer plusie
 
 Les conditions environnementales influencent fortement la visibilité et l'adhérence :
 \begin{itemize}
-    \item \textbf{Conditions de luminosité :} Près des deux tiers des accidents ($65{,}56\,\%$, $n = 33\,097$) ont lieu en plein jour. La nuit avec éclairage public allumé représente $15{,}51\,\%$ des cas ($n = 7\,829$), la nuit sans éclairage public en campagne $11{,}13\,\%$ ($n = 5\,617$), le crépuscule ou l'aube $6{,}69\,\%$ ($n = 3\,379$), et la nuit avec éclairage public non allumé $1{,}12\,\%$ ($n = 564$).
+    \item \textbf{Conditions de luminosité :} Près des deux tiers des accidents ($65{,}56\,\%$, $n = 33\,097$) ont lieu en plein jour. La nuit avec éclairage public allumé représente $15{,}51\,\%$ des cas ($n = 7\,829$), la nuit sans éclairage public $11{,}13\,\%$ ($n = 5\,617$), le crépuscule ou l'aube $6{,}69\,\%$ ($n = 3\,379$), et la nuit avec éclairage public non allumé $1{,}12\,\%$ ($n = 564$).
 \end{itemize}
 
 \begin{figure}[H]
@@ -199,7 +202,7 @@ Les conditions environnementales influencent fortement la visibilité et l'adhé
 
 La configuration de l'infrastructure et le type d'impact définissent le cadre matériel des sinistres :
 \begin{itemize}
-    \item \textbf{Zone de localisation :} $62{,}87\,\%$ des accidents surviennent en agglomération ($n = 31\,739$, vitesse moyenne autorisée de $45{,}7$\,km/h) contre $37{,}13\,\%$ hors agglomération ($n = 18\,747$, vitesse moyenne autorisée de $83{,}6$\,km/h).
+    \item \textbf{Zone de localisation :} $62{,}87\,\%$ des accidents surviennent en agglomération ($n = 31\,739$, vitesse moyenne autorisée de $45{,}4$\,km/h) contre $37{,}13\,\%$ hors agglomération ($n = 18\,747$, vitesse moyenne autorisée de $83{,}4$\,km/h).
     \item \textbf{Typologie de collision :} Les collisions à deux véhicules par l'arrière ou sur le côté sont majoritaires ($43{,}26\,\%$, $n = 21\,838$), suivies des autres collisions ($29{,}61\,\%$, $n = 14\,948$), des collisions frontales ($10{,}96\,\%$, $n = 5\,533$) et des accidents sans collision contre un tiers ($9{,}96\,\%$, $n = 5\,029$). Les collisions à trois véhicules ou plus représentent $6{,}21\,\%$ de l'ensemble.
     \item \textbf{Type d'intersection :} $62{,}89\,\%$ des accidents ont lieu hors intersection ($n = 31\,749$). Lorsqu'une intersection est impliquée, les carrefours en T ($12{,}09\,\%$) et en X ($12{,}06\,\%$) précèdent les ronds-points ($5{,}02\,\%$) et les autres configurations.
 \end{itemize}
@@ -380,7 +383,7 @@ Nuit, éclairage public non allumé & $564$ & $1{,}429$ & 1 & $0{,}978$ \\
 
 \subsubsection{Typologie de collision ($Y \sim \text{\texttt{col\_regroup}}$)}
 
-Le type de collision est le déterminant physique le plus discriminant de la gravité corporelle ($\chi^2 = 3\,456{,}4$, $\text{df} = 5$, $p < 2{,}2 \times 10^{-16}$). Les collisions multiples à 3 véhicules ou plus ($\mu = 2{,}075$) et les collisions en chaîne ($\mu = 1{,}735$) démultiplient les victimes, suivies des chocs frontaux à 2 véhicules ($\mu = 1{,}632$). Pour les collisions à deux véhicules, les chocs par l'arrière ($\mu = 1{,}259$) et par le côté ($\mu = 1{,}334$) sont regroupés en une modalité commune : il s'agit de deux configurations sans choc frontal direct dont l'écart de gravité ($0{,}075$ victime) est très faible devant la sur-gravité d'un choc frontal ($+0{,}35$ victime), bien que leur différence soit statistiquement significative compte tenu de la très grande puissance du test sur $50\,486$ observations (Mann-Whitney, $p \approx 10^{-15}$).
+Le type de collision est le déterminant physique le plus discriminant de la gravité corporelle ($\chi^2 = 3\,456{,}4$, $\text{df} = 5$, $p < 2{,}2 \times 10^{-16}$). Les collisions multiples à 3 véhicules ou plus ($\mu = 2{,}075$) et les collisions en chaîne ($\mu = 1{,}735$) démultiplient les victimes, suivies des chocs frontaux à 2 véhicules ($\mu = 1{,}632$). Pour les collisions à deux véhicules, les chocs par l'arrière ($\mu = 1{,}334$) et par le côté ($\mu = 1{,}259$) sont regroupés en une modalité commune : il s'agit de deux configurations sans choc frontal direct dont l'écart de gravité ($0{,}075$ victime) est très faible devant la sur-gravité d'un choc frontal ($+0{,}35$ victime), bien que leur différence soit statistiquement significative compte tenu de la très grande puissance du test sur $50\,486$ observations (Mann-Whitney, $p \approx 10^{-15}$).
 
 \begin{table}[H]
 \centering
@@ -419,9 +422,10 @@ L'enrichissement de la base avec les caractéristiques usagers et les obstacles 
 \toprule
 \textbf{Facteur explicatif ($X$)} & \textbf{Moyenne avec ($X=1$)} & \textbf{Moyenne sans ($X=0$)} & \textbf{Statistique $W$} & \textbf{$p$-valeur} \\
 \midrule
-Jeune 18--24 ans impliqué   & $\mathbf{1{,}496}$ & $1{,}246$ & $240\,797\,498$ & $< 2{,}2 \times 10^{-16}$ *** \\
-Choc contre obstacle fixe   & $\mathbf{1{,}408}$ & $1{,}300$ & $219\,798\,484$ & $4{,}34 \times 10^{-31}$ *** \\
-Au moins un conducteur masculin & $\mathbf{1{,}342}$ & $1{,}229$ & $148\,040\,555$ & $< 2{,}2 \times 10^{-16}$ *** \\Senior 65 ans+ impliqué     & $\mathbf{1{,}363}$ & $1{,}315$ & $210\,820\,447$ & $1{,}39 \times 10^{-6}$ *** \\
+Jeune 18--24 ans impliqué   & $\mathbf{1{,}496}$ & $1{,}246$ & $240\,754\,510$ & $< 2{,}2 \times 10^{-16}$ *** \\
+Choc contre obstacle fixe   & $\mathbf{1{,}408}$ & $1{,}300$ & $214\,840\,250$ & $< 2{,}2 \times 10^{-16}$ *** \\
+Au moins un conducteur masculin & $\mathbf{1{,}342}$ & $1{,}229$ & $148\,040\,555$ & $< 2{,}2 \times 10^{-16}$ *** \\
+Senior 65 ans+ impliqué     & $\mathbf{1{,}363}$ & $1{,}315$ & $210\,820\,447$ & $1{,}39 \times 10^{-6}$ *** \\
 Chaussée mouillée / glissante & $\mathbf{1{,}349}$ & $1{,}319$ & $218\,740\,904$ & $0{,}0237$ * \\
 Non-port documenté ceinture / casque & $\mathbf{1{,}694}$ & $1{,}316$ & $26\,400\,163$ & $< 2{,}2 \times 10^{-16}$ *** \\
 \bottomrule
@@ -434,7 +438,7 @@ Non-port documenté ceinture / casque & $\mathbf{1{,}694}$ & $1{,}316$ & $26\,40
 \begin{itemize}
     \item La présence d'un jeune de 18 à 24 ans majore le nombre moyen de victimes de $+0{,}25$ par accident ; ces accidents impliquent aussi plus de personnes (voir section~4).
     \item La présence d'au moins un conducteur masculin est associée à un nombre moyen de victimes un peu plus élevé ($1{,}34$ contre $1{,}23$), mais cette variable dépend du nombre de véhicules : un accident à un seul véhicule compte au moins un conducteur masculin dans $73{,}5\,\%$ des cas, contre $92{,}6\,\%$ à deux véhicules et $97{,}0\,\%$ à trois véhicules ou plus. À nombre de véhicules égal, l'écart est faible (de $-0{,}03$ à $+0{,}05$ victime selon le nombre de véhicules) : l'association brute reflète donc surtout le nombre de véhicules.
-    \item Le choc contre obstacle fixe (arbre, mur, glissière) augmente le nombre moyen de victimes à $1{,}41$ ($p = 4{,}34 \times 10^{-31}$).
+    \item Le choc contre obstacle fixe (arbre, mur, glissière) augmente le nombre moyen de victimes à $1{,}41$ ($p < 2{,}2 \times 10^{-16}$).
        \item Les accidents avec un non-port documenté de ceinture ou de casque comptent en moyenne $1{,}69$ victime, contre $1{,}32$ pour les autres. Ils concernent $1\,302$ accidents ; $37\,\%$ d'entre eux ont au moins deux victimes, contre $21\,\%$ des autres. L'équipement n'est évaluable que pour une partie des accidents ($6\,998$ ne le sont pas) : la valeur 0 signifie \og aucun non-port documenté\fg{}, pas \og tous équipés\fg{}.
 \end{itemize}
 
@@ -467,7 +471,7 @@ Non-port documenté $\times$ Agglomération & $341{,}6$   & 1  & $0{,}0823$ & N�
 \label{tab:cramer}
 \end{table}
 
-Les liaisons les plus fortes sont celles de la luminosité avec l'agglomération ($V = 0{,}393$) et de la présence d'un piéton avec l'agglomération ($V = 0{,}280$) : des piétons sont impliqués dans $24{,}1\,\%$ des accidents en agglomération, contre $3{,}2\,\%$ hors agglomération.
+Les liaisons les plus fortes sont celles de la luminosité avec l'agglomération ($V = 0{,}393$) et de la présence d'un piéton avec l'agglomération ($V = 0{,}280$) : des piétons sont impliqués dans $24{,}2\,\%$ des accidents en agglomération, contre $2{,}8\,\%$ hors agglomération.
 
 \begin{figure}[H]
 \centering
@@ -491,7 +495,7 @@ Nous mesurons l'association linéaire et monotone entre les variables continues 
 \toprule
 \textbf{Couple de variables quantitatives} & \textbf{Pearson ($R$)} & \textbf{$p$-value ($R$)} & \textbf{Spearman ($R_s$)} & \textbf{$p$-value ($R_s$)} \\
 \midrule
-VMA continue $\times$ \texttt{Nb\_victimes} & $+0{,}166$ & $< 2{,}2 \times 10^{-16}$ & ${+0{,}191}$ & $< 2{,}2 \times 10^{-16}$ \\
+VMA continue $\times$ \texttt{Nb\_victimes} & $+0{,}166$ & $< 2{,}2 \times 10^{-16}$ & ${+0{,}192}$ & $< 2{,}2 \times 10^{-16}$ \\
 Âge moyen usagers $\times$ \texttt{Nb\_victimes} & $-0{,}107$ & $< 2{,}2 \times 10^{-16}$ & ${-0{,}111}$ & $< 2{,}2 \times 10^{-16}$ \\
 Nb véhicules impliqués $\times$ \texttt{Nb\_victimes} & $+0{,}199$ & $< 2{,}2 \times 10^{-16}$ & ${+0{,}193}$ & $< 2{,}2 \times 10^{-16}$ \\
 \bottomrule
@@ -523,7 +527,7 @@ Nb véhicules impliqués $\times$ \texttt{Nb\_victimes} & $+0{,}199$ & $< 2{,}2 
 
 \noindent\textbf{Enseignements tirés des corrélations et des graphiques :}
 \begin{itemize}
-    \item \textbf{Vitesse autorisée (\texttt{vma}, $R_s = +0{,}191$) :} La corrélation positive confirme le rôle moteur de l'énergie cinétique. Sur voies rapides ($80$ à $130$\,km/h), la violence accrue des décélérations majore significativement le nombre de victimes par rapport aux zones urbaines limitées à $30$ ou $50$\,km/h.
+    \item \textbf{Vitesse autorisée (\texttt{vma}, $R_s = +0{,}192$) :} La corrélation positive confirme le rôle moteur de l'énergie cinétique. Sur voies rapides ($80$ à $130$\,km/h), la violence accrue des décélérations majore significativement le nombre de victimes par rapport aux zones urbaines limitées à $30$ ou $50$\,km/h.
     \item \textbf{Nombre de véhicules impliqués ($R_s = +0{,}193$) :} L'association positive traduit l'effet mécanique d'exposition : chaque véhicule additionnel apporte des occupants supplémentaires et multiplie les points d'impact (carambolages en chaîne et collisions multiples).
     \item \textbf{Âge moyen des usagers ($R_s = -0{,}111$) :} La légère corrélation négative s'explique par les modes de déplacement et le taux d'occupation des véhicules : les jeunes usagers voyagent beaucoup plus fréquemment à plusieurs (sorties collectives, trajets d'étudiants), augmentant mécaniquement le nombre de personnes exposées en cas d'accident, tandis que les usagers plus âgés effectuent majoritairement des trajets individuels ou en couple. Cette corrélation faible illustre surtout que l'impact de l'âge n'est pas linéaire, ce qui justifie d'isoler des indicatrices ciblées pour les profils extrêmes (jeunes de 18--24 ans et seniors de 65 ans et plus) plutôt que de conserver une moyenne continue.
 \end{itemize}
@@ -564,14 +568,14 @@ Nous utilisons le critère d'Akaike, $\text{AIC} = -2\ell(\hat{\boldsymbol{\beta
 \toprule
 \textbf{Étape} & \textbf{Variable retirée} & \textbf{AIC (version \texttt{stepAIC})} \\
 \midrule
-0 & (modèle complet) & $-33\,408{,}0$ \\
-1 & saison & $-33\,412{,}5$ \\
-2 & luminosité & $-33\,416{,}0$ \\
-3 & présence d'un senior (65 ans et plus) & $-33\,417{,}5$ \\
-4 & vitesse maximale autorisée & $-33\,417{,}6$ \\
+0 & (modèle complet) & $-33\,406{,}9$ \\
+1 & saison & $-33\,411{,}4$ \\
+2 & luminosité & $-33\,414{,}8$ \\
+3 & présence d'un senior (65 ans et plus) & $-33\,416{,}4$ \\
+4 & vitesse maximale autorisée & $-33\,416{,}8$ \\
 \bottomrule
 \end{tabular}
-\caption{Étapes de la sélection pas-à-pas. Avec \texttt{AIC()} : $66\,884{,}6$ pour le modèle complet, $66\,875{,}0$ pour le modèle final ($\Delta\text{AIC} = -9{,}6$).}
+\caption{Étapes de la sélection pas-à-pas. Avec \texttt{AIC()} : $66\,885{,}7$ pour le modèle complet, $66\,875{,}7$ pour le modèle final ($\Delta\text{AIC} = -9{,}9$).}
 \label{tab:stepaic}
 \end{table}
 
@@ -594,32 +598,32 @@ Le tableau~\ref{tab:reg_final} donne les coefficients estimés sur l'échantillo
 \toprule
  & $\hat{\beta}$ & Err. std & $t$ & $p$ & $t$ (HC3) & $p$ (HC3) \\
 \midrule
-Constante                                   & $+1{,}3221$ & $0{,}0289$ & $45{,}82$  & $<2\times10^{-16}$ & $16{,}83$ & $2{,}8\times10^{-63}$ \\
+Constante                                   & $+1{,}3233$ & $0{,}0288$ & $45{,}90$  & $<2\times10^{-16}$ & $16{,}84$ & $2{,}1\times10^{-63}$ \\
 Météo : pluie légère                        & $-0{,}0225$ & $0{,}0101$ & $-2{,}24$  & $0{,}025$ & $-2{,}30$ & $0{,}021$ \\
-Météo : pluie forte                         & $-0{,}0523$ & $0{,}0205$ & $-2{,}55$  & $0{,}011$ & $-1{,}80$ & $0{,}072$ \\
-Météo : neige ou grêle                      & $-0{,}1340$ & $0{,}0500$ & $-2{,}68$  & $0{,}007$ & $-2{,}01$ & $0{,}044$ \\
-Météo : brouillard                          & $-0{,}0002$ & $0{,}0327$ & $-0{,}01$  & $0{,}995$ & $-0{,}01$ & $0{,}996$ \\
-Météo : vent fort                           & $+0{,}0102$ & $0{,}0585$ & $0{,}17$   & $0{,}861$ & $0{,}16$  & $0{,}876$ \\
-Météo : temps éblouissant                   & $-0{,}0131$ & $0{,}0268$ & $-0{,}49$  & $0{,}625$ & $-0{,}64$ & $0{,}521$ \\
-Météo : temps nuageux                       & $-0{,}0252$ & $0{,}0158$ & $-1{,}60$  & $0{,}109$ & $-1{,}63$ & $0{,}103$ \\
-Météo : autre                               & $+0{,}0766$ & $0{,}0478$ & $1{,}60$   & $0{,}110$ & $1{,}66$  & $0{,}097$ \\
-En agglomération                            & $-0{,}0833$ & $0{,}0078$ & $-10{,}67$ & $<2\times10^{-16}$ & $-10{,}07$ & $8{,}0\times10^{-24}$ \\
-Collision : arrière / côté                  & $-0{,}2302$ & $0{,}0114$ & $-20{,}24$ & $<2\times10^{-16}$ & $-18{,}27$ & $3{,}1\times10^{-74}$ \\
-Collision : trois véh.+ en chaîne           & $-0{,}4473$ & $0{,}0266$ & $-16{,}84$ & $<2\times10^{-16}$ & $-7{,}35$ & $2{,}0\times10^{-13}$ \\
-Collision : trois véh.+ multiples           & $-0{,}0912$ & $0{,}0276$ & $-3{,}30$  & $0{,}001$ & $-1{,}45$ & $0{,}147$ \\
-Collision : autre                           & $-0{,}2450$ & $0{,}0170$ & $-14{,}42$ & $<2\times10^{-16}$ & $-7{,}31$ & $2{,}6\times10^{-13}$ \\
-Collision : sans collision                  & $-0{,}2811$ & $0{,}0189$ & $-14{,}90$ & $<2\times10^{-16}$ & $-7{,}65$ & $2{,}1\times10^{-14}$ \\
-Nombre de véhicules                         & $-0{,}2150$ & $0{,}0133$ & $-16{,}20$ & $<2\times10^{-16}$ & $-2{,}55$ & $0{,}011$ \\
-Nombre d'usagers                            & $+0{,}4555$ & $0{,}0031$ & $149{,}00$ & $<2\times10^{-16}$ & $8{,}05$  & $8{,}6\times10^{-16}$ \\
-Présence d'un piéton                        & $-0{,}3858$ & $0{,}0145$ & $-26{,}65$ & $<2\times10^{-16}$ & $-8{,}41$ & $4{,}2\times10^{-17}$ \\
-Présence d'un jeune (18--24 ans)            & $+0{,}0400$ & $0{,}0073$ & $5{,}50$   & $3{,}9\times10^{-8}$ & $2{,}54$ & $0{,}011$ \\
-Choc contre un obstacle fixe                & $+0{,}0635$ & $0{,}0101$ & $6{,}26$   & $3{,}8\times10^{-10}$ & $4{,}87$ & $1{,}1\times10^{-6}$ \\
-Non-port documenté ceinture / casque        & $+0{,}1499$ & $0{,}0212$ & $7{,}07$   & $1{,}5\times10^{-12}$ & $3{,}92$ & $8{,}9\times10^{-5}$ \\
-Véhicule : voiture ou utilitaire            & $-0{,}2847$ & $0{,}0127$ & $-22{,}46$ & $<2\times10^{-16}$ & $-17{,}55$ & $1{,}2\times10^{-68}$ \\
-Véhicule : deux-roues motorisé              & $-0{,}2474$ & $0{,}0099$ & $-24{,}96$ & $<2\times10^{-16}$ & $-7{,}36$ & $1{,}9\times10^{-13}$ \\
-Véhicule : vélo ou engin                    & $-0{,}2400$ & $0{,}0118$ & $-20{,}37$ & $<2\times10^{-16}$ & $-6{,}26$ & $3{,}9\times10^{-10}$ \\
-Véhicule : poids lourd ou engin             & $-0{,}2452$ & $0{,}0166$ & $-14{,}81$ & $<2\times10^{-16}$ & $-8{,}08$ & $6{,}5\times10^{-16}$ \\
-Véhicule : transport en commun              & $-0{,}1967$ & $0{,}0242$ & $-8{,}13$  & $4{,}5\times10^{-16}$ & $-4{,}04$ & $5{,}4\times10^{-5}$ \\
+Météo : pluie forte                         & $-0{,}0521$ & $0{,}0205$ & $-2{,}54$  & $0{,}011$ & $-1{,}79$ & $0{,}074$ \\
+Météo : neige ou grêle                      & $-0{,}1342$ & $0{,}0500$ & $-2{,}69$  & $0{,}007$ & $-2{,}01$ & $0{,}044$ \\
+Météo : brouillard                          & $+0{,}0002$ & $0{,}0327$ & $0{,}01$   & $0{,}995$ & $0{,}01$  & $0{,}996$ \\
+Météo : vent fort                           & $+0{,}0097$ & $0{,}0585$ & $0{,}16$   & $0{,}869$ & $0{,}15$  & $0{,}882$ \\
+Météo : temps éblouissant                   & $-0{,}0128$ & $0{,}0268$ & $-0{,}48$  & $0{,}632$ & $-0{,}63$ & $0{,}528$ \\
+Météo : temps nuageux                       & $-0{,}0253$ & $0{,}0158$ & $-1{,}60$  & $0{,}109$ & $-1{,}63$ & $0{,}102$ \\
+Météo : autre                               & $+0{,}0762$ & $0{,}0478$ & $1{,}59$   & $0{,}111$ & $1{,}65$  & $0{,}098$ \\
+En agglomération                            & $-0{,}0836$ & $0{,}0078$ & $-10{,}71$ & $<2\times10^{-16}$ & $-10{,}10$ & $6{,}0\times10^{-24}$ \\
+Collision : arrière / côté                  & $-0{,}2302$ & $0{,}0114$ & $-20{,}23$ & $<2\times10^{-16}$ & $-18{,}27$ & $3{,}0\times10^{-74}$ \\
+Collision : trois véh.+ en chaîne           & $-0{,}4470$ & $0{,}0266$ & $-16{,}82$ & $<2\times10^{-16}$ & $-7{,}35$ & $2{,}1\times10^{-13}$ \\
+Collision : trois véh.+ multiples           & $-0{,}0907$ & $0{,}0276$ & $-3{,}29$  & $0{,}001$ & $-1{,}44$ & $0{,}149$ \\
+Collision : autre                           & $-0{,}2445$ & $0{,}0170$ & $-14{,}39$ & $<2\times10^{-16}$ & $-7{,}30$ & $3{,}0\times10^{-13}$ \\
+Collision : sans collision                  & $-0{,}2789$ & $0{,}0188$ & $-14{,}80$ & $<2\times10^{-16}$ & $-7{,}56$ & $4{,}2\times10^{-14}$ \\
+Nombre de véhicules                         & $-0{,}2156$ & $0{,}0133$ & $-16{,}26$ & $<2\times10^{-16}$ & $-2{,}56$ & $0{,}011$ \\
+Nombre d'usagers                            & $+0{,}4556$ & $0{,}0031$ & $149{,}05$ & $<2\times10^{-16}$ & $8{,}05$  & $8{,}6\times10^{-16}$ \\
+Présence d'un piéton                        & $-0{,}3869$ & $0{,}0144$ & $-26{,}79$ & $<2\times10^{-16}$ & $-8{,}50$ & $2{,}1\times10^{-17}$ \\
+Présence d'un jeune (18--24 ans)            & $+0{,}0404$ & $0{,}0073$ & $5{,}54$   & $3{,}0\times10^{-8}$ & $2{,}57$ & $0{,}010$ \\
+Choc contre un obstacle fixe                & $+0{,}0627$ & $0{,}0102$ & $6{,}16$   & $7{,}5\times10^{-10}$ & $4{,}77$ & $1{,}8\times10^{-6}$ \\
+Non-port documenté ceinture / casque        & $+0{,}1499$ & $0{,}0212$ & $7{,}08$   & $1{,}5\times10^{-12}$ & $3{,}92$ & $8{,}9\times10^{-5}$ \\
+Véhicule : voiture ou utilitaire            & $-0{,}2845$ & $0{,}0127$ & $-22{,}44$ & $<2\times10^{-16}$ & $-17{,}54$ & $1{,}4\times10^{-68}$ \\
+Véhicule : deux-roues motorisé              & $-0{,}2475$ & $0{,}0099$ & $-24{,}96$ & $<2\times10^{-16}$ & $-7{,}35$ & $2{,}0\times10^{-13}$ \\
+Véhicule : vélo ou engin                    & $-0{,}2402$ & $0{,}0118$ & $-20{,}38$ & $<2\times10^{-16}$ & $-6{,}25$ & $4{,}1\times10^{-10}$ \\
+Véhicule : poids lourd ou engin             & $-0{,}2450$ & $0{,}0166$ & $-14{,}80$ & $<2\times10^{-16}$ & $-8{,}08$ & $6{,}7\times10^{-16}$ \\
+Véhicule : transport en commun              & $-0{,}1966$ & $0{,}0242$ & $-8{,}12$  & $4{,}7\times10^{-16}$ & $-4{,}03$ & $5{,}5\times10^{-5}$ \\
 \bottomrule
 \end{tabular}}
 \caption{Modèle linéaire final sur l'échantillon d'apprentissage ($n = 35\,340$). Références : météo normale, hors agglomération, collision frontale entre deux véhicules.}
@@ -631,9 +635,9 @@ Qualité d'ajustement : $R^2 = 0{,}4787$, $R^2_{\text{ajusté}} = 0{,}4783$, éc
 \noindent\textit{Interprétation prudente.} Tous les effets s'entendent \og toutes choses égales par ailleurs\fg{}, y compris le nombre de personnes impliquées et les types de véhicules, et décrivent des associations, non des causes.
 \begin{itemize}
     \item Chaque personne impliquée supplémentaire est associée à environ $0{,}46$ victime de plus.
-    \item À nombre de personnes égal, les accidents en agglomération comptent $0{,}08$ victime de moins qu'hors agglomération. Les collisions en chaîne, sans collision, autres et arrière ou côté comptent de $0{,}23$ à $0{,}45$ victime de moins que les chocs frontaux entre deux véhicules ; la collision à trois véhicules ou plus à collisions multiples n'est pas significative avec les erreurs robustes ($p = 0{,}147$).
-    \item Un non-port documenté de ceinture ou de casque est associé à $0{,}15$ victime de plus ; un choc contre un obstacle fixe à $0{,}06$ de plus ; la présence d'un jeune de 18 à 24 ans à $0{,}04$ de plus (effet faible, $p = 0{,}011$ avec les erreurs robustes).
-    \item Par rapport à une météo normale, la pluie légère ($-0{,}023$, $p = 0{,}021$) et la neige ou la grêle ($-0{,}134$, $p = 0{,}044$) sont associées à un peu moins de victimes ; la pluie forte l'est aussi ($-0{,}052$), mais pas de façon significative avec les erreurs robustes ($p = 0{,}072$). Les autres modalités ne sont pas significatives.
+    \item À nombre de personnes égal, les accidents en agglomération comptent $0{,}08$ victime de moins qu'hors agglomération. Les collisions en chaîne, sans collision, autres et arrière ou côté comptent de $0{,}23$ à $0{,}45$ victime de moins que les chocs frontaux entre deux véhicules ; la collision à trois véhicules ou plus à collisions multiples n'est pas significative avec les erreurs robustes ($p = 0{,}149$).
+    \item Un non-port documenté de ceinture ou de casque est associé à $0{,}15$ victime de plus ; un choc contre un obstacle fixe à $0{,}06$ de plus ; la présence d'un jeune de 18 à 24 ans à $0{,}04$ de plus (effet faible, $p = 0{,}010$ avec les erreurs robustes).
+    \item Par rapport à une météo normale, la pluie légère ($-0{,}023$, $p = 0{,}021$) et la neige ou la grêle ($-0{,}134$, $p = 0{,}044$) sont associées à un peu moins de victimes ; la pluie forte l'est aussi ($-0{,}052$), mais pas de façon significative avec les erreurs robustes ($p = 0{,}074$). Les autres modalités ne sont pas significatives.
     \item Les cinq indicatrices de type de véhicule sont toutes significatives, mais leurs coefficients (de $-0{,}20$ à $-0{,}28$) sont mesurés par rapport aux seuls $133$ accidents ($0{,}26\,\%$) qui n'en présentent aucun : ils partagent presque tous les accidents entre eux. Il faut en lire les écarts (voiture $-0{,}28$, deux-roues motorisé $-0{,}25$, vélo ou engin $-0{,}24$, poids lourd $-0{,}25$, transport en commun $-0{,}20$) et les tests, pas les valeurs elles-mêmes.
     \item Le nombre de véhicules et la présence d'un piéton ont des coefficients négatifs ($-0{,}22$ et $-0{,}39$). À nombre total d'usagers fixé, multiplier les véhicules disperse les occupants (deux véhicules à un occupant subissent un choc avec habitacle protecteur, contrairement à un véhicule seul heurtant violemment un obstacle ou transportant plusieurs passagers). De même, un accident avec piéton oppose généralement un véhicule et un usager vulnérable (souvent 2 personnes au total pour 1 seule victime blessée), ce qui modère mécaniquement le décompte total.
     \item Pour vérifier que les accidents dont l'équipement n'est pas évaluable ne faussent pas le résultat sur le non-port, le modèle a été réajusté sur les seuls accidents évaluables de l'échantillon d'apprentissage lors d'une version précédente du modèle (sans les types de véhicules) : le coefficient du non-port documenté passait de $+0{,}144$ à $+0{,}152$.
@@ -649,8 +653,8 @@ Les tests ci-dessous portent sur les résidus standardisés du modèle final.
 \toprule
 \textbf{Test} & \textbf{Hypothèse nulle} & \textbf{Résultat} & \textbf{Conclusion} \\
 \midrule
-Kolmogorov--Smirnov & les résidus suivent une loi normale & $D = 0{,}260$, $p < 2{,}2\times10^{-16}$ & rejetée \\
-Breusch--Pagan & la variance des résidus est constante & $BP = 12\,958$ (ddl $= 25$), $p < 2{,}2\times10^{-16}$ & rejetée \\
+Kolmogorov--Smirnov & les résidus suivent une loi normale & $D = 0{,}262$, $p < 2{,}2\times10^{-16}$ & rejetée \\
+Breusch--Pagan & la variance des résidus est constante & $BP = 12\,969$ (ddl $= 25$), $p < 2{,}2\times10^{-16}$ & rejetée \\
 \bottomrule
 \end{tabular}
 \caption{Tests de normalité et d'homoscédasticité des résidus.}
@@ -666,7 +670,7 @@ Breusch--Pagan & la variance des résidus est constante & $BP = 12\,958$ (ddl $=
 
 La variable $Y$ est un comptage entier dont $79\,\%$ des valeurs valent 1 : les résidus prennent de nombreuses valeurs identiques, donc le test de Kolmogorov--Smirnov est indicatif. L'écart observé ($D = 0{,}26$) est toutefois très important, et les résidus vont de $-21{,}8$ à $+26{,}5$. Les conditions de normalité et d'homoscédasticité ne sont pas vérifiées. L'indépendance des observations est admise à ce stade, et la dépendance spatiale des résidus est examinée à la section~\ref{sec:spatial}.
 
-\noindent\textit{Observations aberrantes et influentes.} Le seuil de levier $2p/n$ ($1{,}5\times10^{-3}$) est dépassé par $3\,587$ accidents ; un levier n'est préoccupant que s'il est aussi influent. La distance de Cook maximale vaut $4{,}33$ et cinq accidents dépassent le seuil de 1 (tableau~\ref{tab:influents}).
+\noindent\textit{Observations aberrantes et influentes.} Le seuil de levier $2p/n$ ($1{,}5\times10^{-3}$) est dépassé par $3\,576$ accidents ; un levier n'est préoccupant que s'il est aussi influent. La distance de Cook maximale vaut $4{,}33$ et cinq accidents dépassent le seuil de 1 (tableau~\ref{tab:influents}).
 
 \begin{table}[H]
 \centering
@@ -686,10 +690,10 @@ La variable $Y$ est un comptage entier dont $79\,\%$ des valeurs valent 1 : les 
 \label{tab:influents}
 \end{table}
 
-Ces accidents sont réels (43 à 51 personnes impliquées, très éloignées de la masse des accidents à 1 à 3 personnes) et impliquent tous un autobus ou un autocar. En les retirant de l'échantillon d'apprentissage, aucun coefficient significatif ne change de signe, mais certains varient sensiblement: nombre de véhicules $-0{,}215 \to -0{,}299$, nombre d'usagers $0{,}455 \to 0{,}521$, présence d'un jeune $0{,}040 \to 0{,}022$, pluie forte $-0{,}052 \to -0{,}033$. Le RMSE sur le jeu de test varie à peine ($0{,}6086 \to 0{,}6096$). Ces observations étant réelles et porteuses d'une information physique majeure, nous faisons le choix méthodologique de les conserver.
+Ces accidents sont réels (43 à 51 personnes impliquées, très éloignées de la masse des accidents à 1 à 3 personnes) et impliquent tous un autobus ou un autocar. En les retirant de l'échantillon d'apprentissage, aucun coefficient significatif ne change de signe, mais certains varient sensiblement: nombre de véhicules $-0{,}216 \to -0{,}299$, nombre d'usagers $0{,}456 \to 0{,}521$, présence d'un jeune $0{,}040 \to 0{,}023$, pluie forte $-0{,}052 \to -0{,}033$. Le RMSE sur le jeu de test varie à peine ($0{,}6086 \to 0{,}6095$). Ces observations étant réelles et porteuses d'une information physique majeure, nous faisons le choix méthodologique de les conserver.
 
 \subsection{Corrections essayées : transformations de $Y$ et erreurs robustes}
-Lorsque les conditions de validité ne sont pas vérifiées, une transformation de la variable cible $Y$ peut être envisagée. Nous avons d'abord recherché la puissance $\lambda$ de la transformation de Box--Cox, $Y^{(\lambda)} = (Y^{\lambda} - 1)/\lambda$ (logarithme si $\lambda = 0$), qui contient la racine carrée ($\lambda = 0{,}5$) et le logarithme comme cas particuliers. Sur l'intervalle testé $[-2\,;\,2]$, la log-vraisemblance est maximale sur la borne gauche ($\lambda = -2$, figure~\ref{fig:boxcox}) et décroît continuellement vers la droite (chutant jusqu'à $-240\,000$ pour $\lambda = 2$). La courbe ne trouve aucun sommet et continue de monter vers la gauche ($\lambda < -2$) : il n'y a donc aucune valeur interprétable parmi les transformations usuelles ($\lambda \in \{0\,;\,0{,}5\,;\,1\}$). Cela s'explique par la forte proportion d'accidents à une seule victime ($79\,\%$), que la transformation cherche à regrouper.
+Lorsque les conditions de validité ne sont pas vérifiées, une transformation de la variable cible $Y$ peut être envisagée. Nous avons d'abord recherché la puissance $\lambda$ de la transformation de Box--Cox, $Y^{(\lambda)} = (Y^{\lambda} - 1)/\lambda$ (logarithme si $\lambda = 0$), qui contient la racine carrée ($\lambda = 0{,}5$) et le logarithme comme cas particuliers. Sur l'intervalle testé $[-2\,;\,2]$, la log-vraisemblance est maximale sur la borne gauche ($\lambda = -2$, figure~\ref{fig:boxcox}) et décroît continuellement vers la droite (chutant jusqu'à $-240\,000$ pour $\lambda = 2$). La courbe ne trouve aucun sommet et continue de monter vers la gauche ($\lambda < -2$) : il n'y a donc aucune valeur interprétable parmi les transformations usuelles ($\lambda \in \{0\,;\,0{,}5\,;\,1\}$). Cela s'explique par la forte proportion d'accidents à exactement une victime ($79\,\%$) : aucune transformation continue ne peut convertir un tel bloc de valeurs identiques en loi normale.
 
 
 \begin{figure}[H]
@@ -708,9 +712,9 @@ Nous avons donc comparé les deux transformations usuelles (racine carrée et lo
 \toprule
 \textbf{Modèle} & \textbf{BP} & \textbf{KS ($D$)} & \textbf{RMSE test} & \textbf{MAE test} \\
 \midrule
-Sans transformation & $12\,958$ & $0{,}260$ & $0{,}6086$ & $0{,}3175$ \\
-Racine carrée       & $11\,797$ & $0{,}256$ & $0{,}6700$ & $0{,}3221$ \\
-Logarithme          & $14\,521$ & $0{,}260$ & $9{,}87$   & $0{,}4152$ \\
+Sans transformation & $12\,969$ & $0{,}262$ & $0{,}6086$ & $0{,}3174$ \\
+Racine carrée       & $11\,782$ & $0{,}255$ & $0{,}6700$ & $0{,}3220$ \\
+Logarithme          & $14\,502$ & $0{,}260$ & $9{,}88$   & $0{,}4153$ \\
 \bottomrule
 \end{tabular}
 \caption{Comparaison des transformations de $Y$ (RMSE et MAE calculés après rétro-transformation, sur le jeu de test).}
@@ -719,7 +723,7 @@ Logarithme          & $14\,521$ & $0{,}260$ & $9{,}87$   & $0{,}4152$ \\
 
 Dans tous les cas l'homoscédasticité et la normalité restent rejetées ($p < 2{,}2\times10^{-16}$), la racine carrée ne réduisant que légèrement les statistiques de Breusch--Pagan et de Kolmogorov--Smirnov. Les prédictions sont moins bonnes qu'avec $Y$ non transformée (le RMSE du logarithme est faussé par la fonction exponentielle). Le modèle est donc conservé sur l'échelle d'origine, ce qui garde des coefficients directement interprétables en nombre de victimes.
 
-Pour tenir compte de la variance non constante, les $p$-valeurs sont recalculées avec des erreurs standard robustes (HC3). Cette méthode complète la remédiation proposée qui n'a pas abouti. Les coefficients ne changent pas, seule l'incertitude est réévaluée. Les statistiques $t$ baissent (par exemple, nombre de véhicules : $-16{,}20 \to -2{,}55$), la pluie forte et la collision à trois véhicules ou plus à collisions multiples cessent d'être significatives à 5\,\%, et les autres variables significatives le restent (tableau~\ref{tab:reg_final}).
+Les transformations de $Y$ n'ayant pas corrigé la variance non constante, les $p$-valeurs sont recalculées avec des erreurs standard robustes (HC3). Les coefficients ne changent pas, seule l'incertitude est réévaluée. Les statistiques $t$ baissent (par exemple, nombre de véhicules : $-16{,}26 \to -2{,}56$), la pluie forte et la collision à trois véhicules ou plus à collisions multiples cessent d'être significatives à 5\,\%, et les autres variables significatives le restent (tableau~\ref{tab:reg_final}).
 
 \subsection{Performance sur le jeu de test}
 \begin{table}[H]
@@ -730,7 +734,7 @@ Pour tenir compte de la variance non constante, les $p$-valeurs sont recalculée
 \textbf{Modèle} & \textbf{RMSE} & \textbf{MAE} \\
 \midrule
 Prédiction par la moyenne de l'apprentissage & $0{,}8293$ & $0{,}5092$ \\
-Modèle linéaire final (avec \texttt{nb\_usagers}) & $0{,}6086$ & $0{,}3175$ \\
+Modèle linéaire final (avec \texttt{nb\_usagers}) & $0{,}6086$ & $0{,}3174$ \\
 \bottomrule
 \end{tabular}
 \caption{Erreurs de prédiction sur le jeu de test ($n = 15\,146$), en nombre de victimes.}
@@ -749,12 +753,12 @@ Les variables \og présence d'un jeune\fg{}, \og présence d'un senior\fg{} ou \
 \textbf{Coefficient} & \textbf{Sans \texttt{nb\_usagers}} & \textbf{Avec \texttt{nb\_usagers}} \\
 \midrule
 Été (référence : hiver)               & $+0{,}053$ & $+0{,}008$ \\
-Présence d'un jeune (18--24 ans)      & $+0{,}189$ & $+0{,}038$ \\
+Présence d'un jeune (18--24 ans)      & $+0{,}189$ & $+0{,}039$ \\
 Présence d'un senior (65 ans et plus) & $+0{,}058$ & $-0{,}004$ \\
-Non-port documenté ceinture / casque  & $+0{,}316$ & $+0{,}149$ \\
-Nombre de véhicules                   & $+0{,}364$ & $-0{,}214$ \\
+Non-port documenté ceinture / casque  & $+0{,}317$ & $+0{,}149$ \\
+Nombre de véhicules                   & $+0{,}362$ & $-0{,}214$ \\
 \midrule
-RMSE sur le jeu de test               & $0{,}7586$ & $0{,}6088$ \\
+RMSE sur le jeu de test               & $0{,}7585$ & $0{,}6087$ \\
 \bottomrule
 \end{tabular}
 \caption{Coefficients du modèle complet sans et avec le nombre d'usagers.}
@@ -773,20 +777,20 @@ La saison (4 modalités, soit 3 coefficients par rapport à l'hiver pris en réf
 \toprule
 \textbf{Variable} & \textbf{ddl} & \textbf{$F$} & \textbf{$p$ (Fisher)} & \textbf{$\chi^2$ (Wald, HC3)} & \textbf{$p$ (Wald, HC3)} \\
 \midrule
-Saison                       & 3 & $0{,}49$ & $0{,}689$ & $1{,}30$  & $0{,}730$ \\
-Conditions météo             & 8 & $2{,}65$ & $0{,}007$ & $16{,}08$ & $0{,}041$ \\
-Luminosité                   & 4 & $1{,}15$ & $0{,}331$ & $3{,}27$  & $0{,}514$ \\
-Vitesse maximale autorisée   & 1 & $2{,}03$ & $0{,}154$ & $0{,}68$  & $0{,}411$ \\
-Présence d'un senior         & 1 & $0{,}27$ & $0{,}602$ & $0{,}22$  & $0{,}642$ \\
+Saison                       & 3 & $0{,}50$ & $0{,}682$ & $1{,}32$  & $0{,}726$ \\
+Conditions météo             & 8 & $2{,}64$ & $0{,}007$ & $16{,}04$ & $0{,}042$ \\
+Luminosité                   & 4 & $1{,}17$ & $0{,}321$ & $3{,}33$  & $0{,}504$ \\
+Vitesse maximale autorisée   & 1 & $1{,}62$ & $0{,}203$ & $0{,}55$  & $0{,}459$ \\
+Présence d'un senior         & 1 & $0{,}27$ & $0{,}605$ & $0{,}21$  & $0{,}645$ \\
 \bottomrule
 \end{tabular}
 \caption{Tests des variables retirées par la sélection, ou étudiées dans la problématique, dans le modèle complet.}
 \label{tab:drop1}
 \end{table}
 
-À nombre de personnes impliquées et à types de véhicules donnés, aucun effet de la saison n'est détecté. Pour la météo, l'association est faible mais détectée : $p = 0{,}041$ avec le test robuste, $p = 0{,}007$ avec le test de Fisher. Elle vient surtout de la pluie légère ($-0{,}023$ victime), de la neige ou de la grêle ($-0{,}134$) et de la pluie forte ($-0{,}052$) : ces accidents comptent un peu moins de victimes en moyenne, soit de 2 à 13 victimes de moins pour 100 accidents. Ce signe négatif, a priori contre-intuitif, pourrait refléter une adaptation comportementale des conducteurs (vigilance accrue et vitesses réduites sous les intempéries) ; en l'absence de mesure de la vitesse réelle au moment de l'impact dans la base, nous nous limitons à constater cette association sans affirmer de causalité.
+À nombre de personnes impliquées et à types de véhicules donnés, aucun effet de la saison n'est détecté. Pour la météo, l'association est faible mais détectée : $p = 0{,}042$ avec le test robuste, $p = 0{,}007$ avec le test de Fisher. Elle vient surtout de la pluie légère ($-0{,}023$ victime), de la neige ou de la grêle ($-0{,}134$) et de la pluie forte ($-0{,}052$) : ces accidents comptent un peu moins de victimes en moyenne, soit de 2 à 13 victimes de moins pour 100 accidents. Ce signe négatif, a priori contre-intuitif, pourrait refléter une adaptation comportementale des conducteurs (vigilance accrue et vitesses réduites sous les intempéries) ; en l'absence de mesure de la vitesse réelle au moment de l'impact dans la base, nous nous limitons à constater cette association sans affirmer de causalité.
 
-Ce résultat est à prendre avec prudence. Il est proche du seuil de 5\,\%, il porte sur huit modalités testées à la fois, et il dépend de la spécification : dans une première version du modèle sans les types de véhicules, le test de Fisher donnait $p = 0{,}097$ et la météo n'était pas retenue par la sélection. Dans tous les cas, ces accidents ne présentent pas plus de victimes que les accidents par météo normale.
+Ce résultat est à prendre avec prudence. Il est proche du seuil de 5\,\%, il porte sur huit modalités testées à la fois, et il dépend de la spécification et du découpage : un accident d'autocar survenu sous la neige le 21 novembre 2024 dans le Val-de-Marne compte 39 victimes (sur 39 usagers) et figure dans l'échantillon de test ; en réestimant le modèle sur l'ensemble des $50\,486$ accidents, l'association globale avec la météo s'affaiblit ($p = 0{,}073$ en test de Wald HC3). Dans une première version du modèle sans les types de véhicules, la météo n'était pas non plus retenue par la sélection. Dans tous les cas, ces accidents ne présentent pas plus de victimes que les accidents par météo normale.
 
 \subsection{Limites}
 \begin{itemize}
@@ -829,7 +833,7 @@ et la $p$-valeur est calculée sous l'hypothèse de randomisation (fonctions \te
 \midrule
 Nombre moyen de victimes            & $0{,}235$ & $1{,}7\times10^{-4}$ & $0{,}764$ & $6{,}9\times10^{-4}$ \\
 Nombre moyen de personnes impliquées & $0{,}212$ & $4{,}5\times10^{-4}$ & $0{,}798$ & $7{,}7\times10^{-3}$ \\
-Résidu moyen du modèle linéaire      & $0{,}013$ & $0{,}72$             & $0{,}968$ & $0{,}64$ \\
+Résidu moyen du modèle linéaire      & $0{,}014$ & $0{,}71$             & $0{,}968$ & $0{,}64$ \\
 \bottomrule
 \end{tabular}
 \caption{Autocorrélation spatiale départementale (voisinage par frontières communes, $N = 94$).}
@@ -858,7 +862,7 @@ $k$ & $I$ & $p$ & $C$ & $p$ & $I$ & $p$ \\
 \label{tab:moran_knn}
 \end{table}
 
-Le $I$ de Moran reste positif et significatif pour les trois valeurs de $k$, et diminue quand le voisinage s'élargit ($0{,}25$, $0{,}16$, $0{,}10$) : la ressemblance concerne surtout les voisins proches. Le $C$ de Geary va dans le même sens mais n'est plus significatif pour $k = 8$.
+Le $I$ de Moran reste positif et significatif pour les trois valeurs de $k$, et diminue quand le voisinage s'élargit ($0{,}25$, $0{,}16$, $0{,}10$) : la ressemblance concerne surtout les voisins proches. Le $C$ de Geary va dans le même sens mais se situe à la limite du seuil pour $k = 5$ ($p = 0{,}0501$) et n'est plus significatif pour $k = 8$ ($p = 0{,}111$).
 
 \subsection{Cartes}
 \begin{figure}[H]
@@ -878,7 +882,7 @@ Le $I$ de Moran reste positif et significatif pour les trois valeurs de $k$, et 
 La carte des victimes ne fait apparaître ni couloir rhodanien ni bloc méditerranéen. Les valeurs les plus élevées sont observées en Côte-d'Or ($1{,}68$ ; $206$ accidents), en Eure-et-Loir ($1{,}66$ ; $262$), en Dordogne ($1{,}57$ ; $175$), en Moselle ($1{,}52$ ; $329$) et dans les Bouches-du-Rhône ($1{,}52$ ; $2\,120$). Les plus basses sont celles de Paris ($1{,}15$ ; $4\,191$), des Hauts-de-Seine ($1{,}16$ ; $2\,485$), du Bas-Rhin, des Pyrénées-Atlantiques et du Cantal ($1{,}22$ chacun). Les départements aux moyennes élevées ont souvent peu d'accidents : une moyenne calculée sur 200 accidents est plus instable qu'une moyenne sur 4\,000, et un seul accident à plus de 40 personnes suffit à la déplacer sensiblement. De son côté, la carte des résidus ne fait pas apparaître de structure nette : quelques groupes de départements de même signe se devinent (centre et ouest plutôt négatifs, nord et sud-est plutôt positifs), mais des départements voisins ont aussi des signes opposés (la Meuse et la Moselle, la Lozère et le Gard). Les valeurs les plus extrêmes concernent des départements à faibles effectifs (Lozère : $72$ accidents, Meuse : $117$). Cela correspond à l'absence d'autocorrélation du tableau~\ref{tab:moran_contig}.
 
 \subsection{Conclusion et limites}
-Le nombre moyen de victimes par accident présente une autocorrélation spatiale positive modérée ($I = 0{,}235$, $p = 1{,}7\times10^{-4}$), de même que le nombre moyen de personnes impliquées. Une fois le modèle linéaire appliqué (nombre de personnes, types de véhicules et autres variables pris en compte), les résidus ne présentent plus d'autocorrélation détectable ($I = 0{,}013$, $p = 0{,}72$) : la ressemblance entre départements voisins est cohérente avec une structure spatiale du nombre de personnes impliquées par accident et de la composition du parc de véhicules impliqués, sans que nous cherchions à l'expliquer.
+Le nombre moyen de victimes par accident présente une autocorrélation spatiale positive modérée ($I = 0{,}235$, $p = 1{,}7\times10^{-4}$), de même que le nombre moyen de personnes impliquées. Une fois le modèle linéaire appliqué (nombre de personnes, types de véhicules et autres variables pris en compte), les résidus ne présentent plus d'autocorrélation détectable ($I = 0{,}014$, $p = 0{,}71$) : la ressemblance entre départements voisins est cohérente avec une structure spatiale du nombre de personnes impliquées par accident et de la composition du parc de véhicules impliqués, sans que nous cherchions à l'expliquer.
 \begin{itemize}
     \item Avec seulement $94$ départements, une dépendance faible peut ne pas être détectée : l'absence de significativité sur les résidus n'est pas une preuve d'indépendance.
     \item Le résultat varie avec le voisinage (par exemple, le $C$ de Geary n'est plus significatif pour $k = 8$).
@@ -889,21 +893,142 @@ Le nombre moyen de victimes par accident présente une autocorrélation spatiale
 
 
 % ==============================================================================
+% SECTION 6 : MODÉLISATION PAR MACHINE LEARNING
+% ==============================================================================
+\section{Modélisation par Machine Learning}
+
+Les modèles linéaires de la section~4 imposent une relation additive entre les variables explicatives et le nombre de victimes. Afin de tester si des méthodes non linéaires améliorent la prédiction et de vérifier si elles confirment ou non l'effet négligeable de la saisonnalité et de la météo, on évalue en Python trois familles d'algorithmes de {Machine Learning} (\texttt{kNN}, \texttt{Random Forest} et \texttt{XGBoost}) sur exactement les mêmes $18$ variables explicatives et le même découpage train/test ($n_{\text{train}} = 35\,340$, $n_{\text{test}} = 15\,146$).
+
+\subsection{Protocole expérimental et prévention des fuites de données}
+
+Le protocole appliqué dans \texttt{Code\_Python/Data\_mining.ipynb} garantit une comparaison équitable avec la régression linéaire R :
+\begin{itemize}
+    \item \textbf{Encodage propre :} les $5$ variables qualitatives sont encodées en indicatrices avec suppression d'une modalité de référence (\texttt{drop\_first=True}), produisant $34$ colonnes numériques sans colinéarité parfaite.
+    \item \textbf{Validation croisée stricte sur l'apprentissage :} tous les hyperparamètres sont choisis exclusivement par validation croisée à $5$ plis (\texttt{KFold(n\_splits=5, shuffle=True, random\_state=42)}) sur l'échantillon d'apprentissage. Le jeu de test n'est utilisé qu'une seule fois à la fin.
+    \item \textbf{Standardisation ciblée pour \texttt{kNN} :} la standardisation (\texttt{StandardScaler}) est ajustée à l'intérieur de chaque pli uniquement sur les $3$ variables quantitatives continues (\texttt{vma}, \texttt{nb\_vehicules\_impliquees}, \texttt{nb\_usagers}). Laisser les indicatrices en $0/1$ évite qu'une modalité rare (par exemple \textit{Neige/Grêle}, $p \approx 0{,}44\,\%$) ne crée un saut d'environ $15$ écarts-types dans la distance euclidienne et n'écrase les variables d'exposition. Cette correction abaisse le RMSE CV du \texttt{kNN} d'environ $0{,}69$ à $0{,}6413$ ($k = 11$).
+    \item \textbf{Réglages retenus en validation croisée :}
+    \begin{itemize}
+        \item \texttt{kNN} : $k = 11$ voisins ($\text{RMSE}_{\text{CV}} = 0{,}6413 \pm 0{,}0723$).
+        \item \texttt{Random Forest} : \texttt{max\_depth} $= 10$ et sous-échantillonnage de variables \texttt{max\_features} $= 0{,}5$ (vrai \textit{Random Forest} décorrélant les arbres, supérieur au \textit{Bagging} \texttt{max\_features} $= 1{,}0$ qui obtient $0{,}6312$), entraîné finalement avec $300$ arbres ($\text{RMSE}_{\text{CV}} = 0{,}6194 \pm 0{,}0728$).
+        \item \texttt{XGBoost} : grille sur la profondeur, le nombre d'arbres et le pas d'apprentissage retenant \texttt{n\_estimators} $= 200$, \texttt{max\_depth} $= 4$, \texttt{learning\_rate} $= 0{,}10$ ($\text{RMSE}_{\text{CV}} = 0{,}6059 \pm 0{,}0565$).
+    \end{itemize}
+\end{itemize}
+
+\subsection{Comparaison des modèles de régression sur le jeu de test}
+
+Le tableau~\ref{tab:ml_comparatif} compare l'ensemble des modèles aux références naïves (prédiction constante égale à la médiane $1$ ou à la moyenne d'apprentissage) ainsi qu'aux modèles n'utilisant que \texttt{nb\_usagers}. Par transparence, nous rapportons les scores officiels sur prédictions {brutes} (qui peuvent être directement comparés à la section~4) et vérifions entre parenthèses l'effet d'un bornage métier simple dans $[1 ; \texttt{nb\_usagers}]$ (\textit{clipping}), qui n'utilise que la contrainte physique BAAC et une variable d'entrée connue. Notons que $\text{RMSE}_{\text{CV}}$ désigne la moyenne des RMSE obtenus après la validation croisée, tandis que $\text{RMSE}_{\text{test}}$, $\text{MAE}_{\text{test}}$ et $R^2_{\text{test}}$ correspondent respectivement au RMSE, au MAE et au $R^2$ du jeu de test pour chaque modèle dans le tableau ci-dessous.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Modèle & $\text{RMSE}_{\text{CV}}$ & $\text{RMSE}_{\text{test}}$ & $\text{MAE}_{\text{test}}$ & $R^2_{\text{test}}$ \\
+\midrule
+Toujours 1 (médiane)                         & $0{,}9209$ & $0{,}8874$ & $0{,}3161$ & $-0{,}1453$ \\
+Moyenne seule                                & $0{,}8595$ & $0{,}8293$ & $0{,}5092$ & $-0{,}0003$ \\
+Régression linéaire (\texttt{nb\_usagers} seul) & $0{,}6632$ & $0{,}6504$ & $0{,}4115$ & $0{,}3847$ \\
+XGBoost (\texttt{nb\_usagers} seul)          & $0{,}7321$ & $0{,}6105$ & $0{,}3433$ & $0{,}4580$ \\
+kNN ($k = 11$, var. continues std.)          & $0{,}6413$ & $0{,}6203$ & $0{,}3034$ & $0{,}4404$ \\
+Régression linéaire (18 variables R)         & $0{,}6212$ & $0{,}6087$ & $0{,}3177$ & $0{,}4611$ \\
+Random Forest ($n=300$, $d=10$, $\text{mf}=0{,}5$) & $0{,}6194$ & $0{,}5878$ & $0{,}2911$ & $0{,}4975$ \\
+\textbf{XGBoost ($n=200$, $d=4$, $\text{lr}=0{,}1$)} & $\mathbf{0{,}6059}$ & $\mathbf{0{,}5792}$ & $\mathbf{0{,}2913}$ & $\mathbf{0{,}5121}$ \\
+\bottomrule
+\end{tabular}
+\caption{Comparaison des performances en régression (validation croisée 5 plis sur l'apprentissage et évaluation finale brute sur les $15\,146$ accidents du jeu de test).}
+\label{tab:ml_comparatif}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{ml_comparaison.png}
+\caption{Comparaison des erreurs sur le jeu de test ($\text{RMSE}$ et $\text{MAE}$ bruts) entre références naïves, modèle linéaire et algorithmes de Machine Learning.}
+\label{fig:ml_comparaison}
+\end{figure}
+
+Trois enseignements principaux se dégagent :
+\begin{enumerate}
+    \item \textbf{Gain net des méthodes d'arbres sur le modèle linéaire :} \texttt{Random Forest} ($\text{RMSE} = 0{,}5878$, $R^2 = 49{,}8\,\%$) et surtout \texttt{XGBoost} ($\text{RMSE} = 0{,}5792$, $R^2 = 51{,}2\,\%$) surpassent la régression linéaire R ($\text{RMSE} = 0{,}6087$, $R^2 = 46{,}1\,\%$), soit un gain de $4{,}8\,\%$ sur le RMSE, de $8{,}3\,\%$ sur le MAE ($0{,}3177 \to 0{,}2913$) et de $+5{,}1$ points de $R^2$.
+    \item \textbf{Effet du bornage physique $[1 ; \texttt{nb\_usagers}]$ :} il ne modifie pratiquement pas le RMSE des arbres (\texttt{Random Forest} : $0{,}5878$ ; \texttt{XGBoost} : $0{,}5791$, MAE $0{,}2876$), mais améliore le MAE de la régression linéaire ($0{,}3177 \to 0{,}2994$) et de \texttt{kNN} ($0{,}3034 \to 0{,}2973$), en corrigeant leurs prédictions hors bornes.
+    \item \textbf{Poids prépondérant de l'exposition :} à lui seul, \texttt{XGBoost} sur la seule variable \texttt{nb\_usagers} atteint déjà $R^2 = 45{,}8\,\%$ ($\text{RMSE} = 0{,}6105$). Les $17$ autres variables apportent le gain restant jusqu'à $R^2 = 51{,}2\,\%$ et réduisent nettement l'erreur absolue moyenne ($0{,}3433 \to 0{,}2913$).
+\end{enumerate}
+
+\subsection{Interprétabilité par permutation et étude d'ablation}
+
+L'importance native d'\texttt{XGBoost} étant calculée sur l'échantillon d'apprentissage et éclatée modalité par modalité après encodage en indicatrices, on a mesuré l'importance réelle hors échantillon par {permutation sur le jeu de test regroupée par variable d'origine} ($10$ répétitions par variable) : chaque colonne source est mélangée aléatoirement avant prédiction, puis la hausse moyenne du RMSE ($\Delta\text{RMSE}$) est mesurée.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{ml_importance_xgb.png}
+\caption{Importance par permutation sur le jeu de test regroupée par variable d'origine pour \texttt{XGBoost} (Top 12, hausse moyenne du RMSE $\pm$ écart-type sur 10 permutations).}
+\label{fig:ml_importance_xgb}
+\end{figure}
+
+La figure~\ref{fig:ml_importance_xgb} confirme une hiérarchie très nette : \texttt{nb\_usagers} domine massivement ($\Delta\text{RMSE} = +0{,}3851$), suivi de \texttt{nb\_vehicules\_impliquees} ($+0{,}0281$), \texttt{col\_regroup} ($+0{,}0230$), \texttt{implique\_jeune\_18\_24} ($+0{,}0206$), \texttt{implique\_moto} ($+0{,}0203$) et \texttt{implique\_pieton} ($+0{,}0201$). À l'inverse, \texttt{saison} ($+0{,}0010$) et \texttt{atm\_label} ($-0{,}0023$) ont un impact nul sur la qualité de prédiction.
+
+L'étude d'ablation (tableau~\ref{tab:ml_ablation}) valide directement ce résultat par ré-entraînement complet d'\texttt{XGBoost} sur quatre sous-ensembles de variables.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Jeu de variables (\texttt{XGBoost}) & Col. & $\text{RMSE}_{\text{CV}}$ & $\text{RMSE}_{\text{test}}$ & $\text{MAE}_{\text{test}}$ & $R^2_{\text{test}}$ \\
+\midrule
+1) \texttt{nb\_usagers} seul (1 var.)          & 1  & $0{,}7434$ & $0{,}6109$ & $0{,}3413$ & $0{,}4572$ \\
+2) Sans \texttt{nb\_usagers} (17 vars.)        & 33 & $0{,}7856$ & $0{,}7345$ & $0{,}3887$ & $0{,}2153$ \\
+3) Sans \texttt{saison} ni \texttt{atm\_label} (16 vars.) & 23 & $0{,}6158$ & $0{,}5742$ & $0{,}2902$ & $0{,}5205$ \\
+4) Modèle complet (18 vars.)                   & 34 & $0{,}6059$ & $0{,}5792$ & $0{,}2913$ & $0{,}5121$ \\
+\bottomrule
+\end{tabular}
+\caption{Étude d'ablation sur \texttt{XGBoost} ($n=200$, $d=4$, $\text{lr}=0{,}1$) : impact du retrait de l'exposition ou du bloc saison/météo.}
+\label{tab:ml_ablation}
+\end{table}
+
+\newpage
+Retirer totalement la saison et la météo ne dégrade pas les performances sur le jeu de test ($\text{RMSE} = 0{,}5742$, $R^2 = 52{,}1\,\%$ contre $0{,}5792$ et $51{,}2\,\%$ pour le modèle complet) : même un algorithme non linéaire capable de capter des interactions complexes confirme ainsi les conclusions de la section~4. En revanche, retirer \texttt{nb\_usagers} (scénario prédictif sans comptage sur place) fait chuter $R^2_{\text{test}}$ de $51{,}2\,\%$ à $21{,}5\,\%$.
+
+\subsection{Diagnostic stratifié des erreurs : le poids des accidents extrêmes}
+
+L'analyse des résidus d'\texttt{XGBoost} par taille d'accident (tableau~\ref{tab:ml_erreurs_strates}) explique pourquoi le RMSE global plafonne autour de $0{,}58$ malgré une excellente précision sur les accidents courants.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Strate sur le jeu de test & $n$ & Part du test & RMSE & MAE & Part de la SSE \\
+\midrule
+1 usager impliqué      & $2\,633$  & $17{,}4\,\%$ & $0{,}016$ & $0{,}012$ & $0{,}01\,\%$ \\
+2 à 5 usagers impliqués & $12\,169$ & $80{,}3\,\%$ & $0{,}500$ & $0{,}311$ & $59{,}9\,\%$ \\
+6 usagers et plus      & $344$     & $2{,}3\,\%$  & $2{,}433$ & $1{,}735$ & $40{,}1\,\%$ \\
+\midrule
+Sans transport en commun & $14\,871$ & $98{,}2\,\%$ & $0{,}527$ & $0{,}286$ & $81{,}2\,\%$ \\
+Avec transport en commun & $275$     & $1{,}8\,\%$  & $1{,}866$ & $0{,}594$ & $18{,}8\,\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Décomposition stratifiée de l'erreur d'\texttt{XGBoost} sur le jeu de test ($n = 15\,146$).}
+\label{tab:ml_erreurs_strates}
+\end{table}
+
+Sur les accidents impliquant un seul usager ($17{,}4\,\%$ du test), l'erreur est quasi nulle ($\text{RMSE} = 0{,}016$). À l'opposé, les $344$ accidents impliquant $6$ usagers ou plus ($2{,}3\,\%$ seulement du test) concentrent à eux seuls $40{,}1\,\%$ de la somme des erreurs quadratiques (SSE). Les deux plus fortes erreurs individuelles concernent des transports en commun aux bilans diamétralement opposés : un accident de bus impliquant $47$ usagers pour $1$ seule victime (Côte-d'Or, prédit $20{,}19$) et l'accident de car sous la neige dans le Val-de-Marne impliquant $39$ usagers pour $39$ victimes (prédit $20{,}83$). À caractéristiques enregistrées proches, le nombre exact de blessés dans un autocar comporte une part d'aléa mécanique irréductible.
+
+
+
+% ==============================================================================
 % SECTION 7 : CONCLUSION
 % ==============================================================================
 \section{Conclusion}
 
 Réponse à la problématique, à partir des $50\,486$ accidents corporels de 2024 en France métropolitaine continentale.
 \begin{enumerate}
-    \item Saison : sans tenir compte du nombre de personnes impliquées, l'été a la moyenne la plus élevée ($1{,}35$ victime par accident contre $1{,}31$ à $1{,}33$), mais l'écart est faible. À nombre de personnes impliquées et à types de véhicules donnés, plus aucun effet saisonnier n'est détecté (test de Wald robuste, $p = 0{,}73$).
-    \item Météo : à nombre de personnes impliquées et à types de véhicules donnés, l'association est faible mais détectée (test de Wald robuste, $p = 0{,}041$). La pluie légère, la neige ou la grêle et la pluie forte sont associées à un peu moins de victimes que la météo normale (de $0{,}02$ à $0{,}13$ victime par accident). Ce résultat est proche du seuil de 5\,\% et dépend de la spécification : sans les types de véhicules, il n'était pas détecté. Il ne permet pas de conclure à une relation causale.
-    \item Dépendance spatiale : le nombre moyen de victimes par accident est positivement autocorrélé entre départements voisins ($I = 0{,}235$, $p = 1{,}7\times10^{-4}$), de même que le nombre moyen de personnes impliquées. Les résidus du modèle ne présentent plus d'autocorrélation détectable ($I = 0{,}013$, $p = 0{,}72$).
-    \item Prédiction : le modèle linéaire final réduit le RMSE de $27\,\%$ sur le jeu de test par rapport à la moyenne seule ($0{,}609$ contre $0{,}829$ victime), en grande partie grâce au nombre de personnes impliquées. Les facteurs associés à un nombre plus élevé de victimes, à nombre de personnes égal, sont le type de collision (surtout les chocs frontaux), la localisation hors agglomération, le choc contre un obstacle fixe et le non-port documenté de ceinture ou de casque. Ce sont des associations, non des causes.
+    \item \textbf{Saison :} sans tenir compte du nombre de personnes impliquées, l'été a la moyenne la plus élevée ($1{,}35$ victime par accident contre $1{,}31$ à $1{,}33$), mais l'écart est faible. À nombre de personnes impliquées et à types de véhicules donnés, plus aucun effet saisonnier n'est détecté (test de Wald robuste, $p = 0{,}73$).
+    \item \textbf{Météo :} à nombre de personnes impliquées et à types de véhicules donnés, l'association est faible mais détectée sur l'apprentissage (test de Wald robuste, $p = 0{,}042$). La pluie légère, la neige ou la grêle et la pluie forte sont associées à un peu moins de victimes que la météo normale (de $0{,}02$ à $0{,}13$ victime par accident). Ce résultat est proche du seuil de 5\,\% et dépend du découpage (sur les $50\,486$ accidents réunis, $p = 0{,}073$) comme de la spécification. Il ne permet pas de conclure à une relation causale.
+    \item \textbf{Dépendance spatiale :} le nombre moyen de victimes par accident est positivement autocorrélé entre départements voisins ($I = 0{,}235$, $p = 1{,}7\times10^{-4}$), de même que le nombre moyen de personnes impliquées. Les résidus du modèle ne présentent plus d'autocorrélation détectable ($I = 0{,}014$, $p = 0{,}71$).
+    \item \textbf{Prédiction linéaire et apports du Machine Learning :} le modèle linéaire final réduit déjà le RMSE de $27\,\%$ sur le jeu de test par rapport à la moyenne seule ($0{,}6087$ contre $0{,}8293$, $R^2 = 46{,}1\,\%$). Sur le même jeu de test, les modèles non linéaires améliorent encore la prédiction : \texttt{Random Forest} atteint $\text{RMSE} = 0{,}5878$ ($R^2 = 49{,}8\,\%$) et \texttt{XGBoost} $\text{RMSE} = 0{,}5792$ ($R^2 = 51{,}2\,\%$, $\text{MAE} = 0{,}2913$). L'importance par permutation et l'étude d'ablation confirment pleinement les conclusions de l'analyse R : le nombre d'usagers impliqués et la mécanique du choc (nombre de véhicules, type de collision, usagers vulnérables) dominent largement, tandis que le retrait complet de la saison et de la météo ne dégrade aucunement la prédiction ($\text{RMSE} = 0{,}5742$).
+    \item \textbf{Limites et perspectives opérationnelles :} en régression, $2{,}3\,\%$ d'accidents à $6$ usagers ou plus concentrent $40{,}1\,\%$ de l'erreur quadratique, en raison de la forte variabilité des accidents de transports en commun. En prolongement opérationnel pour l'aide au dimensionnement des secours, reformuler la cible en classification par niveaux de gravité (par exemple accident simple vs multi-victimes, ou par tranches d'alerte) constituerait une piste naturelle.
 \end{enumerate}
 
-Les conditions du modèle linéaire (normalité et variance constante des résidus) ne sont pas vérifiées et les transformations usuelles ne les corrigent pas : seuls les tests avec erreurs robustes sont utilisés. Les limites de chaque partie sont détaillées aux sections~4 et~5.
-
-% À compléter après la partie 3 : comparaison avec les modèles de machine learning
-% sur le même jeu de test (RMSE du modèle linéaire : 0,6086).
+Les conditions du modèle linéaire (normalité et variance constante des résidus) ne sont pas vérifiées et les transformations usuelles ne les corrigent pas : seuls les tests avec erreurs robustes sont utilisés. Les limites méthodologiques de chaque étape sont détaillées aux sections~4, 5 et~6.
 
 \end{document}
