@@ -5,8 +5,23 @@ import pyodbc
 
 # ── CONFIGURATION ─────────────────────────────────────────────────────────────
 SERVEUR = os.getenv("BAAC_SQL_SERVER", r"LAPTOP-80C6VBPV\SQLEXPRESS")
+
+
+def detecter_pilote_odbc():
+    """Détecte automatiquement ODBC Driver 18/17 (ou utilise BAAC_ODBC_DRIVER)."""
+    force = os.getenv("BAAC_ODBC_DRIVER")
+    if force:
+        return force
+    installes = pyodbc.drivers()
+    for candidat in ("ODBC Driver 18 for SQL Server", "ODBC Driver 17 for SQL Server"):
+        if candidat in installes:
+            return candidat
+    return "ODBC Driver 17 for SQL Server"
+
+
+ODBC_DRIVER = detecter_pilote_odbc()
 CONN_STR = (
-    f"DRIVER={{ODBC Driver 17 for SQL Server}};"
+    f"DRIVER={{{ODBC_DRIVER}}};"
     f"SERVER={SERVEUR};"
     f"DATABASE=BAAC_DWH;"
     f"Trusted_Connection=yes;"

@@ -98,16 +98,17 @@ pip install -r requirements.txt
 
 ### 2. Créer les 3 bases SQL Server (`BAAC_STAGING`, `BAAC_ODS`, `BAAC_DWH`)
 
-Exécuter les 3 scripts DDL dans l'ordre sous SSMS :
+Exécuter les 4 scripts DDL/indexation dans l'ordre sous SSMS :
 1. `SQL/01_create_BAAC_STAGING.sql` — crée `BAAC_STAGING`, les 4 tables `STG_*` (avec `inter`, `long_`, `plan_` et types `NVARCHAR` bornés compatibles SSIS) et leurs index.
-2. `SQL/02_create_BAAC_ODS.sql` — crée `BAAC_ODS`, les 4 tables `ODS_*` typées et les 4 index d'optimisation incrémentale.
-3. `SQL/03_create_BAAC_DWH.sql` — crée `BAAC_DWH`, les 7 dimensions (avec sentinelles `-1`), les 2 tables de faits, `BRIDGE_ACCIDENT_LIEU` et initialise `DIM_GRAVITE`.
+2. `SQL/02_create_BAAC_ODS.sql` — crée `BAAC_ODS` et les 4 tables `ODS_*` typées.
+3. `SQL/03_create_BAAC_DWH.sql` — crée `BAAC_DWH`, les 7 dimensions (avec sentinelles `-1`), les 2 tables de faits (`Num_Acc` en PK/dimension dégénérée), `BRIDGE_ACCIDENT_LIEU` (avec FK vers `FAIT_ACCIDENT`) et initialise `DIM_GRAVITE`.
+4. `SQL/04_indexation_BAAC_ODS.sql` — crée les 4 index non-clusterisés `(annee_source, Num_Acc)` sur `BAAC_ODS` pour accélérer les chargements incrémentaux.
 
 *(Après chargement, `SQL/05_recette_tripartite_STG_ODS_DWH.sql` et `SQL/06_audit_qualite_lookups_DWH.sql` permettent de contrôler l'absence d'écart sur l'ensemble des millésimes.)*
 
 ### 3. Adapter le nom de l'instance SQL Server
 
-Les scripts Python lisent la variable d'environnement `BAAC_SQL_SERVER` (valeur par défaut : `LAPTOP-80C6VBPV\SQLEXPRESS`). Pour une autre instance locale, définir `BAAC_SQL_SERVER` (ex. `set BAAC_SQL_SERVER=MON_PC\SQLEXPRESS`) ou adapter les *Connection Managers* dans Visual Studio pour les packages SSIS.
+Les scripts Python lisent `BAAC_SQL_SERVER` (défaut : `LAPTOP-80C6VBPV\SQLEXPRESS`) et détectent automatiquement `ODBC Driver 18/17 for SQL Server` (surchargeable via `BAAC_ODBC_DRIVER`). Pour un test à blanc sans écriture, lancer `python ETL/Scripts/import_staging_multi_annees.py --dry-run`. Pour les packages SSIS, adapter les *Connection Managers* dans Visual Studio si besoin.
 
 ### Gestion des lieux multiples (2023–2025)
 

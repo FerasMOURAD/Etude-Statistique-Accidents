@@ -222,9 +222,9 @@ Pour garder chaque étape simple à contrôler, nous avons séparé la chaîne e
 \textcolor{boxBorder}{\large$\longrightarrow$} &
 \archbox{\textbf{Staging}\\[3pt]\code{BAAC\_STAGING}\\4 tables \code{STG\_*}\\(brut, Python)} &
 \textcolor{boxBorder}{\large$\longrightarrow$} &
-\archbox{\textbf{Couche ODS}\\[3pt]\code{BAAC\_ODS}\\4 tables \code{ODS\_*}\\(nettoyé, SSIS)} &
+\archbox{\textbf{Couche ODS}\\[3pt]\code{BAAC\_ODS}\\4 tables \code{ODS\_*}\\(SSIS / Python)} &
 \textcolor{boxBorder}{\large$\longrightarrow$} &
-\archbox{\textbf{Data Warehouse}\\[3pt]\code{BAAC\_DWH}\\7 \code{DIM\_*} + 2 faits\\(constellation)} &
+\archbox{\textbf{Data Warehouse}\\[3pt]\code{BAAC\_DWH}\\7 \code{DIM\_*} + 2 faits\\+ table pont} &
 \textcolor{boxBorder}{\large$\longrightarrow$} &
 \archbox{\textbf{Restitution BI}\\[3pt]Power BI Desktop\\5 pages, DAX\\(\code{.pbix})}
 \end{tabular}%
@@ -388,7 +388,7 @@ La création de cette base par script Python a demandé deux réglages qui nous 
 \subsection{Chargement de l'année 2024}
 Les quatre fichiers de 2024 (\code{caract-2024\_excel.csv}, \code{lieux-2024\_excel.csv}, \code{vehicules-2024\_excel.csv} et \code{usagers-2024\_excel.csv}) utilisaient le point-virgule comme séparateur, des guillemets doubles autour des valeurs, un caractère invisible BOM UTF-8 ajouté par Excel devant la première colonne \code{Num\_Acc}, ainsi qu'une ligne vide en fin de fichier sur trois des quatre CSV.
 
-Le script \code{import\_baac\_complet.py} traite ces particularités de la façon suivante :
+Le script initial \code{import\_baac\_complet.py} (remplacé ensuite par \code{import\_staging\_multi\_annees.py} lors du passage au pluriannuel, section~8.2) traite ces particularités de la façon suivante :
 \begin{enumerate}
     \item lecture en \code{encoding="utf-8-sig"} et \code{dtype=str}, suivie d'un nettoyage par expression régulière des noms de colonnes pour retirer le  caractère invisible et les espaces intermédiaires ;
     \item renommage des trois noms de colonnes qui sont des mots réservés SQL Server : \code{int} devient \code{inter}, \code{long} devient \code{long\_} et \code{plan} devient \code{plan\_} ;
@@ -914,7 +914,7 @@ Côté mise en forme (\code{PowerBI/theme\_baac.json}, format 16:9 en $1920 \tim
 \label{tab:evol_annuelle}
 \end{table}
 
-Après quatre années de baisse régulière du nombre d'accidents ($-3{,}7$~\% entre 2021 et 2024), les chiffres repartent à la hausse en 2025 (Tableau~\ref{tab:evol_annuelle} et Figure~\ref{fig:pbi1}) : $+1{,}27$~\% d'accidents, $+1{,}15$~\% de victimes, $+2{,}42$~\% de tués et $+2{,}48$~\% de blessés hospitalisés par rapport à 2024, avec une létalité de 6,38 tués pour 100 accidents (contre 5,70 en 2021).
+Après trois années consécutives de baisse du nombre d'accidents sur quatre millésimes ($-3{,}7$~\% entre 2021 et 2024), les chiffres repartent à la hausse en 2025 (Tableau~\ref{tab:evol_annuelle} et Figure~\ref{fig:pbi1}) : $+1{,}27$~\% d'accidents, $+1{,}15$~\% de victimes, $+2{,}42$~\% de tués et $+2{,}48$~\% de blessés hospitalisés par rapport à 2024, avec une létalité de 6,38 tués pour 100 accidents (contre 5,70 en 2021).
 
 Dans le détail de l'année, les mois les plus chargés en accidents ne sont pas les plus mortels. Les volumes culminent en juin (27 151 accidents) et en octobre (26 084), tandis que la létalité atteint son maximum en août (7,36 tués pour 100 accidents, avec 1,38 victime par accident) et en décembre (7,17). On retrouve le même décalage à l'échelle de la journée : les heures de pointe concentrent énormément d'accidents mais restent relativement peu mortelles (17 h : 23 694 accidents, 18 h : 22 727, 8 h : 16 253, avec une létalité entre 4,34 et 5,12), alors que la nuit entre 2 h et 5 h enregistre peu d'événements mais des bilans très lourds (13,65 tués pour 100 accidents à 3 h et 12,78 à 5 h). La matrice Jour $\times$ Tranche horaire montre d'ailleurs que la tranche 00h--06h dépasse 10,2 tués pour 100 accidents chaque jour de la semaine (moyenne de 11,43, pic à 12,89 le mardi), et que le week-end est plus meurtrier que la semaine : 7,38 le samedi et 8,18 le dimanche (déjà 8,59 entre 6 h et 12 h), contre 5,41 le mardi, même si le vendredi reste le jour où l'on compte le plus d'accidents (45 359).
 
@@ -999,7 +999,7 @@ Bus / Car & 8 275 & 65,40~\% & 32,30~\% & 1,87~\% & 0,36~\% \\
 
 Une fois les piétons écartés, la protection offerte par l'habitacle ressort sans ambiguïté (Tableau~\ref{tab:vehicules_grav}). En bus ou car (0,36~\% de tués, 65,40~\% d'indemnes) et en utilitaire ou poids lourd (1,54~\% de tués, 72,29~\% d'indemnes), les occupants sont nettement mieux protégés qu'en voiture particulière (2,19~\% de tués, 55,29~\% d'indemnes). À l'inverse, sur les deux-roues et engins personnels, la part d'indemnes tombe entre 5,6~\% et 12,3~\%. Les motos et scooters de plus de 125~cm\textsuperscript{3} présentent le bilan le plus lourd : 5,57~\% des occupants impliqués sont tués et 35,94~\% sont hospitalisés, soit 41,5~\% de victimes graves, devant le VAE (4,37~\%) et le vélo classique (3,97~\%).
 
-Entre 2021 et 2025, l'évolution du parc ressort nettement dans les courbes de droite de la Figure~\ref{fig:pbi4} (tous usagers rattachés). Les usagers impliqués en trottinette ou EDPM progressent de $+147{,}4$~\% (de 1 738 à 4 300, avec des décès passant de 27 à 80), et ceux en vélo à assistance électrique augmentent de $+86{,}4$~\% (de 581 à 1 083), alors que le vélo classique recule de $-9{,}5$~\% (de 5 971 à 5 403). Parallèlement, la part des véhicules électriques ($+134{,}9$~\%, de 3 906 à 9 175 usagers) et hybrides électriques ($+158{,}6$~\%, de 2 492 à 6 444) grimpe fortement, tandis que les motorisations thermiques reculent de $-11{,}0$~\% (de 110 717 à 98 585).
+Entre 2021 et 2025, l'évolution du parc ressort nettement dans les courbes de droite de la Figure~\ref{fig:pbi4} (tous usagers rattachés). Les usagers impliqués en trottinette ou EDPM progressent de $+147{,}4$~\% (de 1 738 à 4 300, avec des décès passant de 27 à 80), et ceux en vélo à assistance électrique augmentent de $+86{,}4$~\% (de 581 à 1 083), alors que le vélo classique recule de $-9{,}5$~\% (de 5 971 à 5 403). Parallèlement, la part des véhicules électriques ($+134{,}9$~\%, de 3 906 à 9 175 usagers) et hybrides électriques ($+158{,}6$~\%, de 2 492 à 6 444, malgré un creux ponctuel en 2023 où le nombre de véhicules à motorisation non renseignée \code{motor IN (-1, 0)} a presque doublé dans les fichiers ONISR, passant de 4 165 en 2022 à 7 718 en 2023 avant de revenir à 4 080 en 2024) grimpe fortement, tandis que les motorisations thermiques reculent de $-11{,}0$~\% (de 110 717 à 98 585).
 
 \subsection{Profil des usagers et équipements de sécurité}
 

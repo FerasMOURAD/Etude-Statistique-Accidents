@@ -2,10 +2,11 @@ import os
 import re
 import sys
 import urllib.parse
+from datetime import datetime
 import requests
 import pandas as pd
 from sqlalchemy import create_engine, text
-from etl_ods_dwh_sql import charger_ods_et_dwh
+from etl_ods_dwh_sql import ODBC_DRIVER, charger_ods_et_dwh
 
 # ── 1. CONFIGURATION ──────────────────────────────────────────────────────────
 SERVEUR    = os.getenv("BAAC_SQL_SERVER", r"LAPTOP-80C6VBPV\SQLEXPRESS")
@@ -38,7 +39,7 @@ DOSSIER_DATA   = os.path.join(DOSSIER_PROJET, "Data")
 LOG_REJETS_CSV = os.path.join(DOSSIER_PROJET, "rejets_csv.log")
 
 ODBC = (
-    f"DRIVER={{ODBC Driver 17 for SQL Server}};"
+    f"DRIVER={{{ODBC_DRIVER}}};"
     f"SERVER={SERVEUR};"
     f"DATABASE={BASE};"
     f"Trusted_Connection=yes;"
@@ -82,8 +83,9 @@ def charger_csv(chemin_fichier):
             engine="python",
             on_bad_lines=_capturer_rejet,
         )
+        horodatage = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with open(LOG_REJETS_CSV, "a", encoding="utf-8") as logf:
-            logf.write(f"=== {os.path.basename(chemin_fichier)} : {len(rejets)} ligne(s) invalide(s) ===\n")
+            logf.write(f"=== [{horodatage}] {os.path.basename(chemin_fichier)} : {len(rejets)} ligne(s) invalide(s) ===\n")
             for ligne in rejets:
                 logf.write(f"  {ligne}\n")
 
@@ -283,10 +285,11 @@ def charger_staging_annee(engine_stg, annee, urls_annee):
 
 # ── 3. DÉTECTION DES MILLÉSIMES, REPRISE APRÈS ERREUR & INGESTION ─────────────
 def main():
+    dry_run = SIMULATION or ("--dry-run" in sys.argv)
     annees_forcees = []
     if "--force" in sys.argv:
         idx = sys.argv.index("--force")
-        annees_forcees = sorted({int(a) for a in sys.argv[idx + 1:]})
+        annees_forcees = sorted({int(a) for a in sys.argv[idx + 1:] if a.isdigit()})
 
     print("=" * 70)
     print(" DÉTECTION AUTOMATIQUE DES MILLÉSIMES BAAC (API data.gouv.fr)")
@@ -319,8 +322,8 @@ def main():
     print(f"Années en DWH (+ Bridge)  : {sorted(dwh_annees)}")
     print(f"Années à traiter / reprise: {annees_a_traiter}")
 
-    if SIMULATION:
-        print("\n[MODE SIMULATION] Passe SIMULATION = False pour télécharger et charger en base.")
+    if dry_run:
+        print("\n[MODE SIMULATION / --dry-run] Aucune écriture effectuée en base.")
         return
 
     if not annees_a_traiter:
