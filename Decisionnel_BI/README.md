@@ -47,7 +47,7 @@ API data.gouv.fr (CSV BAAC : caracteristiques, lieux, vehicules, usagers)
               │  ETL SSIS (LOAD_DWH*.dtsx) ou Python (etl_ods_dwh_sql.py)
               ▼
 ┌───────────────────────────┐
-│  3. DWH (BAAC_DWH)        │  Constellation Kimball : 7 DIM_* + FAIT_ACCIDENT + FAIT_VICTIME
+│  3. DWH (BAAC_DWH)        │  Constellation Kimball : 7 DIM_* + 2 faits + BRIDGE_ACCIDENT_LIEU
 └─────────────┬─────────────┘
               │  Connexion directe SQL Server + REF_DEPARTEMENTS.csv
               ▼
@@ -101,7 +101,7 @@ pip install -r requirements.txt
 Exécuter les 3 scripts DDL dans l'ordre sous SSMS :
 1. `SQL/01_create_BAAC_STAGING.sql` — crée `BAAC_STAGING`, les 4 tables `STG_*` (avec `inter`, `long_`, `plan_` et types `NVARCHAR` bornés compatibles SSIS) et leurs index.
 2. `SQL/02_create_BAAC_ODS.sql` — crée `BAAC_ODS`, les 4 tables `ODS_*` typées et les 4 index d'optimisation incrémentale.
-3. `SQL/03_create_BAAC_DWH.sql` — crée `BAAC_DWH`, les 7 dimensions, les 2 tables de faits et initialise `DIM_GRAVITE`.
+3. `SQL/03_create_BAAC_DWH.sql` — crée `BAAC_DWH`, les 7 dimensions (avec sentinelles `-1`), les 2 tables de faits, `BRIDGE_ACCIDENT_LIEU` et initialise `DIM_GRAVITE`.
 
 *(Après chargement, `SQL/05_recette_tripartite_STG_ODS_DWH.sql` et `SQL/06_audit_qualite_lookups_DWH.sql` permettent de contrôler l'absence d'écart sur l'ensemble des millésimes.)*
 

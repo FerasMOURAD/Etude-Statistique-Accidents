@@ -1,16 +1,16 @@
 # MCD — Modèle Conceptuel de Données
-## Base BAAC — Accidents corporels de la circulation routière
+## Accidents corporels de la circulation routière (2021–2025)
 
-> Notation : **Merise**  
-> Représentation : entités, associations, cardinalités
+> Notation : **Merise** (vue synthétique des 4 entités métier cœur).  
+> Le modèle complet normalisé avec les 28 tables de nomenclatures `REF_*` (réalisé sous Looping) est fourni dans `SQL/Modelisation/looping_retroconception_complet.sql`.
 
 ---
 
-## Diagramme MCD
+## Diagramme MCD (vue cœur à 4 entités)
 
 ```mermaid
 erDiagram
-    ACCIDENT {
+    CARACTERISTIQUE {
         string Num_Acc PK
         int jour
         int mois
@@ -20,7 +20,7 @@ erDiagram
         string dep
         string com
         int agg
-        int int_
+        int inter
         int atm
         int col
         string adr
@@ -29,19 +29,19 @@ erDiagram
     }
 
     LIEU {
-        string Num_Acc PK
+        int id_lieu PK
         int catr
         string voie
-        string V1
-        string V2
+        string v1
+        string v2
         int circ
         int nbv
         int vosp
         int prof
-        int pr
-        int pr1
-        int plan
-        decimal lartpc
+        string pr
+        string pr1
+        int plan_
+        string lartpc
         decimal larrout
         int surf
         int infra
@@ -50,9 +50,8 @@ erDiagram
     }
 
     VEHICULE {
-        string Num_Acc PK
-        int id_vehicule PK
-        string Num_Veh
+        string id_vehicule PK
+        string num_veh
         int senc
         int catv
         int obs
@@ -64,15 +63,13 @@ erDiagram
     }
 
     USAGER {
-        string Num_Acc PK
-        int id_usager PK
-        int id_vehicule FK
-        string num_Veh
+        string id_usager PK
+        string num_veh
         int place
         int catu
         int grav
         int sexe
-        int An_nais
+        int an_nais
         int trajet
         int secu1
         int secu2
@@ -82,57 +79,46 @@ erDiagram
         int etatp
     }
 
-    ACCIDENT ||--|{ LIEU       : "se produit à (1:1 <= 2022, 1:n >= 2023)"
-    ACCIDENT ||--o{ VEHICULE   : "implique"
-    VEHICULE ||--o{ USAGER     : "transporte"
+    CARACTERISTIQUE ||--|{ LIEU       : "se produit à (1:1 <= 2022, 1:n >= 2023)"
+    CARACTERISTIQUE ||--|{ VEHICULE   : "implique"
+    CARACTERISTIQUE ||--|{ USAGER     : "concerne"
+    VEHICULE        ||--o{ USAGER     : "est associé à (occupant ou piéton heurté)"
 ```
-
-> **Note méthodologique (évolution ONISR depuis 2023) :** Jusqu'en 2022, la relation `ACCIDENT — LIEU` était strictement `1:1`. À partir du millésime 2023, un accident survenant à une intersection peut comporter plusieurs lignes dans `lieux.csv` (~28,8 % des accidents en 2023–2025, relation `1:n`). Dans l'entrepôt `BAAC_DWH`, l'intégralité des lignes de lieux est conservée dans la table pont `BRIDGE_ACCIDENT_LIEU` (avec facteur de pondération `poids_lieu`), tandis que `FAIT_ACCIDENT` retient la voie principale par une règle déterministe de complétude.
 
 ---
 
 ## Description des entités
 
-### ACCIDENT
-Entité centrale. Décrit les **circonstances générales** de l'accident : date, heure, conditions météo, type de collision, localisation administrative et géographique.
+### CARACTERISTIQUE
+Entité centrale décrivant les circonstances générales d'un accident corporel : date, heure, luminosité, conditions atmosphériques, type de collision, localisation administrative (`dep`, `com`) et coordonnées GPS (`lat`, `long_`).
 
-- **Identifiant** : `Num_Acc`
-- **Occurrences** : 1 ligne par accident (entre ~50 000 et ~80 000 par an)
-
----
+- **Identifiant** : `Num_Acc` (`NVARCHAR(20)`).
+- **Volumétrie 2021–2025** : `276 137` accidents (`~55 000` par an).
 
 ### LIEU
-Décrit le **lieu précis** de l'accident : caractéristiques de la route (catégorie, profil, largeur, état de surface, infrastructure).
+Décrit chaque voie impliquée dans l'accident : catégorie de route, régime de circulation, nombre de voies, profil, tracé en plan, surface, infrastructure, situation et vitesse maximale autorisée (`vma`).
 
-- **Identifiant** : `Num_Acc` (même valeur que l'accident)
-- **Relation** : Un accident a **exactement un** lieu décrit → association 1,1 – 1,1
-
----
+- **Évolution ONISR depuis 2023** : jusqu'en 2022, chaque accident comptait exactement une ligne de lieu (`1:1`). À partir de 2023, un accident en intersection peut comporter plusieurs lignes de lieux (`~28,8 %` des accidents 2023–2025, soit `1:n`).
+- **Traduction dans `BAAC_DWH`** : la totalité des `324 044` lignes de lieux 2021–2025 est conservée dans la table pont `BRIDGE_ACCIDENT_LIEU` (avec rang déterministe `rang_lieu` et poids `poids_lieu`), tandis que `FAIT_ACCIDENT` référence la voie principale (`rang_lieu = 1`).
 
 ### VEHICULE
-Décrit chaque **véhicule impliqué** dans un accident. Plusieurs véhicules peuvent être liés à un même accident.
+Décrit chaque véhicule impliqué dans un accident (catégorie `catv`, point de choc `choc`, obstacles `obs`/`obsm`, manœuvre `manv`, motorisation `motor`).
 
-- **Identifiant** : `(Num_Acc, id_vehicule)` — clé composite
-- **Relation avec ACCIDENT** : Un accident implique **un ou plusieurs** véhicules → 1,1 – 1,n
-- **Relation avec USAGER** : Un véhicule transporte **un ou plusieurs** usagers → 1,1 – 1,n
-
----
+- **Identifiant** : couple `(Num_Acc, id_vehicule)` (`id_vehicule` est alphanumérique avec espaces dans les CSV ONISR).
 
 ### USAGER
-Décrit chaque **usager** (conducteur, passager, piéton) impliqué dans un accident.
+Décrit chaque personne impliquée : conducteur (`catu = 1`), passager (`catu = 2`) ou piéton (`catu = 3`), ainsi que sa gravité (`grav`), son profil (`sexe`, `an_nais`, `trajet`) et ses équipements de sécurité (`secu1` à `secu3`).
 
-- **Identifiant** : `(Num_Acc, id_usager)` — clé composite
-- **Lien avec véhicule** : via `id_vehicule` (les piétons sont rattachés au véhicule qui les a heurtés)
-- **Données sensibles** : sexe, An_nais et grav peuvent être absents pour les usagers en fuite (depuis 2021)
+- **Lien avec VEHICULE** : tout usager est relié à un `id_vehicule`. Pour les piétons (`catu = 3`), il s'agit du véhicule qui les a heurtés (raison pour laquelle les analyses « effet carrosserie » filtrent sur les seuls occupants `catu IN {1, 2}`).
+- **Usagers en fuite (depuis 2021)** : `sexe`, `an_nais` et parfois `grav` peuvent être absents (`NULL` / `-1`).
 
 ---
 
-## Associations et cardinalités
+## Associations et cardinalités Merise
 
-| Association | Entité 1 | Card. 1 | Card. 2 | Entité 2 | Sémantique |
+| Association | Entité 1 | Card. côté Entité 1 | Card. côté Entité 2 | Entité 2 | Sémantique |
 |---|---|---|---|---|---|
-| **se produit à** | ACCIDENT | 1,1 | 1,1 | LIEU | Chaque accident a exactement un lieu ; chaque lieu correspond à un seul accident |
-| **implique** | ACCIDENT | 1,1 | 1,n | VEHICULE | Un accident implique au moins un véhicule ; un véhicule appartient à un seul accident |
-| **transporte** | VEHICULE | 1,1 | 1,n | USAGER | Un véhicule a au moins un usager associé ; un usager est lié à un seul véhicule |
-
-> **Note** : La relation ACCIDENT – LIEU est de type **1,1 – 1,1** car les deux tables partagent la même clé primaire `Num_Acc`. Dans une modélisation stricte Merise, LIEU peut être vu comme une entité faible ou une extension d'ACCIDENT.
+| **se produit à** | `CARACTERISTIQUE` | `1,n` (`1,1` ≤ 2022) | `1,1` | `LIEU` | Un accident concerne une ou plusieurs voies (depuis 2023) ; une ligne de lieu décrit un seul accident |
+| **implique** | `CARACTERISTIQUE` | `1,n` | `1,1` | `VEHICULE` | Un accident implique au moins un véhicule ; chaque enregistrement véhicule appartient à un seul accident |
+| **concerne** | `CARACTERISTIQUE` | `1,n` | `1,1` | `USAGER` | Un accident concerne au moins un usager ; chaque enregistrement usager appartient à un seul accident |
+| **est associé à** | `VEHICULE` | `0,n` | `0,1` | `USAGER` | Un véhicule est associé à zéro (ex. véhicule en stationnement/fuite) ou plusieurs usagers ; un usager est rattaché à au plus un véhicule (occupant ou piéton heurté) |

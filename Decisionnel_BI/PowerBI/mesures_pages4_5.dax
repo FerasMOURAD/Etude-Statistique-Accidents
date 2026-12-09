@@ -54,6 +54,32 @@ DIVIDE ( [Tues (Victime)] + [Hospitalises (Victime)], [Usagers (Victime)] )
 
 
 // ---------------------------------------------------------------------
+// 2b. MESURES OCCUPANTS SEULS POUR PAGE 4 ("EFFET CARROSSERIE")
+//     IMPORTANT (doc ONISR) : chaque pieton (catu_code = 3) est rattache
+//     a l'id_vehicule du vehicule qui l'a heurte. Pour mesurer la
+//     protection intrinseque d'un vehicule sans imputations externes,
+//     filtrer sur catu_code IN { 1, 2 } (conducteurs et passagers).
+// ---------------------------------------------------------------------
+
+Usagers Occupants =
+CALCULATE ( [Usagers (Victime)], DIM_PROFIL_USAGER[catu_code] IN { 1, 2 } )
+
+Tues Occupants =
+CALCULATE ( [Tues (Victime)], DIM_PROFIL_USAGER[catu_code] IN { 1, 2 } )
+
+Hospitalises Occupants =
+CALCULATE ( [Hospitalises (Victime)], DIM_PROFIL_USAGER[catu_code] IN { 1, 2 } )
+
+// Format : Pourcentage (%), 2 decimales
+Letalite Occupant % =
+DIVIDE ( [Tues Occupants], [Usagers Occupants] )
+
+// Format : Pourcentage (%), 1 decimale
+Taux Graves Occupant % =
+DIVIDE ( [Tues Occupants] + [Hospitalises Occupants], [Usagers Occupants] )
+
+
+// ---------------------------------------------------------------------
 // 3. COLONNES CALCULEES POUR LA PAGE 5 (sur DIM_PROFIL_USAGER)
 //    (A creer quand on passera a la Page 5)
 // ---------------------------------------------------------------------

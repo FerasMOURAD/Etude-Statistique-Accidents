@@ -18,7 +18,8 @@ DATASET_ID = "53698f4ca3a729239d2036df"
 API_URL    = f"https://www.data.gouv.fr/api/2/datasets/{DATASET_ID}/resources/?page=1&page_size=50&type=main"
 
 MOTIFS_TABLES = {
-    "caracteristiques": re.compile(r"(caracteristiques|caract)[-_](20\d{2})", re.I),
+    # Tolère la coquille ONISR sur data.gouv.fr ('carcteristiques-2021.csv', 'carcteristiques-2022.csv')
+    "caracteristiques": re.compile(r"cara?ct(?:[eéè]ristiques)?[-_](20\d{2})", re.I),
     "lieux":            re.compile(r"lieux[-_](20\d{2})", re.I),
     "vehicules":        re.compile(r"vehicules[-_](20\d{2})", re.I),
     "usagers":          re.compile(r"usagers[-_](20\d{2})", re.I),
@@ -230,10 +231,25 @@ def charger_staging_annee(engine_stg, annee, urls_annee):
         for table_sql, nom_fichier, df in dataframes:
             colonnes_cibles = [
                 col for col in conn.execute(text(f"SELECT TOP 0 * FROM {table_sql}")).keys()
-                if col != "date_chargement"
+                if col.lower() != "date_chargement"
             ]
-            colonnes_valides = [c for c in colonnes_cibles if c in df.columns]
-            df_cible = df[colonnes_valides]
+            # Correspondance insensible à la casse entre colonnes CSV et schéma SQL cible
+            index_df = {c.lower(): c for c in df.columns}
+            renommage_cible = {}
+            colonnes_manquantes = []
+            for col_sql in colonnes_cibles:
+                col_df = index_df.get(col_sql.lower())
+                if col_df is not None:
+                    renommage_cible[col_df] = col_sql
+                else:
+                    colonnes_manquantes.append(col_sql)
+
+            if colonnes_manquantes:
+                print(
+                    f"  [ALERTE SCHÉMA] {table_sql} ({annee}) : colonne(s) absente(s) de {nom_fichier} -> {colonnes_manquantes}"
+                )
+
+            df_cible = df[list(renommage_cible.keys())].rename(columns=renommage_cible)
 
             conn.execute(text(f"DELETE FROM {table_sql} WHERE annee_source = :annee"), {"annee": annee})
             df_cible.to_sql(table_sql, con=conn, if_exists="append", index=False, chunksize=5000)

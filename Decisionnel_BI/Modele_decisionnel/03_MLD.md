@@ -1,147 +1,145 @@
 # MLD — Modèle Logique de Données
-## Base BAAC — Accidents corporels de la circulation routière
+## Accidents corporels de la circulation routière (2021–2025)
 
-> Notation : **Relationnelle**  
-> Convention : **PK** = clé primaire, **FK** = clé étrangère, _souligné_ = clé primaire
-
----
-
-## Schéma relationnel
-
-### CARACTERISTIQUES (_Num_Acc_, jour, mois, an, hrmn, lum, dep, com, agg, int, atm, col, adr, lat, long)
-
-### LIEUX (_Num_Acc#_, catr, voie, V1, V2, circ, nbv, vosp, prof, pr, pr1, plan, lartpc, larrout, surf, infra, situ, vma)
-> *Évolution ONISR (2023+) :* `Num_Acc` n'est plus strictement unique dans les fichiers `lieux` à partir de 2023 (plusieurs voies possibles pour un même accident aux intersections, ~28,8 % des cas). Dans `BAAC_DWH`, cette multiplicité `1:n` est conservée intégralement dans `BRIDGE_ACCIDENT_LIEU` (`Num_Acc`, `tk_lieu_route`, `rang_lieu`, `est_voie_principale`, `poids_lieu`).
-
-### VEHICULES (_Num_Acc#_, _id_vehicule_, Num_Veh, senc, catv, obs, obsm, choc, manv, motor, occutc)
-
-### USAGERS (_Num_Acc#_, _id_usager_, id_vehicule#, num_Veh, place, catu, grav, sexe, An_nais, trajet, secu1, secu2, secu3, locp, actp, etatp)
-
-> **Convention** : `#` après un attribut signifie qu'il s'agit d'une clé étrangère.
+> Notation : **Relationnelle** — cohérente avec la base `BAAC_ODS` (`SQL/02_create_BAAC_ODS.sql`).  
+> Convention : **PK** = clé primaire (`_souligné_`), **FK** = clé étrangère (`#`).  
+> Le schéma relationnel complet incluant les 28 tables de référence `REF_*` se trouve dans `SQL/Modelisation/looping_retroconception_complet.sql`.
 
 ---
 
-## Détail des tables
+## Schéma relationnel (couche ODS)
 
-### Table : CARACTERISTIQUES
+### ODS_CARACTERISTIQUES (`_Num_Acc_`, jour, mois, an, hrmn, heure, minute_acc, lum, dep, com, agg, inter, atm, col, adr, lat, long_, annee_source)
 
-| Attribut | Type | Contrainte |
+### ODS_LIEUX (`_id_lieu_`, Num_Acc#, catr, voie, v1, v2, circ, nbv, vosp, prof, pr, pr1, plan_, lartpc, larrout, surf, infra, situ, vma, annee_source)
+> *Multiplicité `1:n` depuis 2023 :* `Num_Acc` n'est plus unique dans `lieux.csv` à partir de 2023 (~28,8 % d'accidents multi-voies). `id_lieu` (clé de substitution `IDENTITY`) garantit l'unicité physique sans perte de ligne en ODS, et `BRIDGE_ACCIDENT_LIEU` propage cette cardinalité `1:n` dans l'entrepôt `BAAC_DWH`.
+
+### ODS_VEHICULES (`_Num_Acc#_`, `_id_vehicule_`, num_veh, senc, catv, obs, obsm, choc, manv, motor, occutc, annee_source)
+
+### ODS_USAGERS (`_Num_Acc#_`, `_id_usager_`, id_vehicule#, num_veh, place, catu, grav, sexe, an_nais, age_usager, trajet, secu1, secu2, secu3, locp, actp, etatp, annee_source)
+
+---
+
+## Détail des tables (types SQL Server)
+
+### Table : `ODS_CARACTERISTIQUES`
+
+| Attribut | Type SQL Server | Contrainte |
 |---|---|---|
-| **Num_Acc** | VARCHAR(20) | PK, NOT NULL |
-| jour | TINYINT | NOT NULL |
-| mois | TINYINT | NOT NULL |
-| an | SMALLINT | NOT NULL |
-| hrmn | VARCHAR(4) | NOT NULL |
-| lum | TINYINT | NOT NULL |
-| dep | VARCHAR(3) | NOT NULL |
-| com | VARCHAR(5) | NOT NULL |
-| agg | TINYINT | NOT NULL |
-| int | TINYINT | NOT NULL |
-| atm | TINYINT | NOT NULL |
-| col | TINYINT | NOT NULL |
-| adr | VARCHAR(255) | NULL |
-| lat | DECIMAL(10,7) | NULL |
-| long | DECIMAL(10,7) | NULL |
+| **Num_Acc** | `NVARCHAR(20)` | PK, NOT NULL |
+| jour | `INT` | NULL |
+| mois | `INT` | NULL |
+| an | `INT` | NULL |
+| hrmn | `NVARCHAR(10)` | NULL |
+| heure | `INT` | NULL (dérivé de `hrmn`) |
+| minute_acc | `INT` | NULL (dérivé de `hrmn`) |
+| lum | `INT` | NULL |
+| dep | `NVARCHAR(10)` | NULL |
+| com | `NVARCHAR(10)` | NULL |
+| agg | `INT` | NULL |
+| inter | `INT` | NULL |
+| atm | `INT` | NULL |
+| col | `INT` | NULL |
+| adr | `NVARCHAR(500)` | NULL |
+| lat | `DECIMAL(11,8)` | NULL |
+| long_ | `DECIMAL(11,8)` | NULL |
+| annee_source | `INT` | NOT NULL |
 
 ---
 
-### Table : LIEUX
+### Table : `ODS_LIEUX`
 
-| Attribut | Type | Contrainte |
+| Attribut | Type SQL Server | Contrainte |
 |---|---|---|
-| **Num_Acc** | VARCHAR(20) | PK, FK → CARACTERISTIQUES(Num_Acc), NOT NULL |
-| catr | TINYINT | NOT NULL |
-| voie | VARCHAR(10) | NULL |
-| V1 | VARCHAR(5) | NULL |
-| V2 | VARCHAR(5) | NULL |
-| circ | TINYINT | NOT NULL |
-| nbv | TINYINT | NULL |
-| vosp | TINYINT | NOT NULL |
-| prof | TINYINT | NOT NULL |
-| pr | INT | NULL |
-| pr1 | INT | NULL |
-| plan | TINYINT | NOT NULL |
-| lartpc | DECIMAL(5,2) | NULL |
-| larrout | DECIMAL(5,2) | NULL |
-| surf | TINYINT | NOT NULL |
-| infra | TINYINT | NOT NULL |
-| situ | TINYINT | NOT NULL |
-| vma | SMALLINT | NULL |
+| **id_lieu** | `INT IDENTITY(1,1)` | PK, NOT NULL |
+| **Num_Acc** | `NVARCHAR(20)` | FK → `ODS_CARACTERISTIQUES(Num_Acc)`, NOT NULL |
+| catr | `INT` | NULL |
+| voie | `NVARCHAR(500)` | NULL |
+| v1 | `NVARCHAR(20)` | NULL |
+| v2 | `NVARCHAR(20)` | NULL |
+| circ | `INT` | NULL |
+| nbv | `INT` | NULL |
+| vosp | `INT` | NULL |
+| prof | `INT` | NULL |
+| pr | `NVARCHAR(20)` | NULL |
+| pr1 | `NVARCHAR(20)` | NULL |
+| plan_ | `INT` | NULL |
+| lartpc | `NVARCHAR(20)` | NULL |
+| larrout | `DECIMAL(10,2)` | NULL |
+| surf | `INT` | NULL |
+| infra | `INT` | NULL |
+| situ | `INT` | NULL |
+| vma | `INT` | NULL |
+| annee_source | `INT` | NOT NULL |
 
 ---
 
-### Table : VEHICULES
+### Table : `ODS_VEHICULES`
 
-| Attribut | Type | Contrainte |
+| Attribut | Type SQL Server | Contrainte |
 |---|---|---|
-| **Num_Acc** | VARCHAR(20) | PK (partiel), FK → CARACTERISTIQUES(Num_Acc), NOT NULL |
-| **id_vehicule** | INT | PK (partiel), NOT NULL |
-| Num_Veh | VARCHAR(5) | NOT NULL |
-| senc | TINYINT | NOT NULL |
-| catv | TINYINT | NOT NULL |
-| obs | TINYINT | NOT NULL |
-| obsm | TINYINT | NOT NULL |
-| choc | TINYINT | NOT NULL |
-| manv | TINYINT | NOT NULL |
-| motor | TINYINT | NOT NULL |
-| occutc | SMALLINT | NULL |
-
-> **Clé primaire composite** : (Num_Acc, id_vehicule)
+| **Num_Acc** | `NVARCHAR(20)` | PK (partiel), FK → `ODS_CARACTERISTIQUES(Num_Acc)`, NOT NULL |
+| **id_vehicule** | `NVARCHAR(50)` | PK (partiel), NOT NULL |
+| num_veh | `NVARCHAR(20)` | NULL |
+| senc | `INT` | NULL |
+| catv | `INT` | NULL |
+| obs | `INT` | NULL |
+| obsm | `INT` | NULL |
+| choc | `INT` | NULL |
+| manv | `INT` | NULL |
+| motor | `INT` | NULL |
+| occutc | `INT` | NULL |
+| annee_source | `INT` | NOT NULL |
 
 ---
 
-### Table : USAGERS
+### Table : `ODS_USAGERS`
 
-| Attribut | Type | Contrainte |
+| Attribut | Type SQL Server | Contrainte |
 |---|---|---|
-| **Num_Acc** | VARCHAR(20) | PK (partiel), FK → CARACTERISTIQUES(Num_Acc), NOT NULL |
-| **id_usager** | INT | PK (partiel), NOT NULL |
-| id_vehicule | INT | FK → VEHICULES(id_vehicule) — avec Num_Acc, NOT NULL |
-| num_Veh | VARCHAR(5) | NOT NULL |
-| place | TINYINT | NULL |
-| catu | TINYINT | NOT NULL |
-| grav | TINYINT | NOT NULL |
-| sexe | TINYINT | NULL |
-| An_nais | SMALLINT | NULL |
-| trajet | TINYINT | NULL |
-| secu1 | TINYINT | NULL |
-| secu2 | TINYINT | NULL |
-| secu3 | TINYINT | NULL |
-| locp | TINYINT | NULL |
-| actp | VARCHAR(2) | NULL |
-| etatp | TINYINT | NULL |
-
-> **Clé primaire composite** : (Num_Acc, id_usager)  
-> **Clé étrangère composite** : (Num_Acc, id_vehicule) → VEHICULES(Num_Acc, id_vehicule)
+| **Num_Acc** | `NVARCHAR(20)` | PK (partiel), FK → `ODS_CARACTERISTIQUES(Num_Acc)`, NOT NULL |
+| **id_usager** | `NVARCHAR(50)` | PK (partiel), NOT NULL |
+| id_vehicule | `NVARCHAR(50)` | FK logique → `ODS_VEHICULES(Num_Acc, id_vehicule)`, NULL |
+| num_veh | `NVARCHAR(20)` | NULL |
+| place | `INT` | NULL |
+| catu | `INT` | NULL |
+| grav | `INT` | NULL |
+| sexe | `INT` | NULL |
+| an_nais | `INT` | NULL |
+| age_usager | `INT` | NULL (dérivé : `annee_source - an_nais`, `-1` si hors `[1900, annee_source]`) |
+| trajet | `INT` | NULL |
+| secu1 | `INT` | NULL |
+| secu2 | `INT` | NULL |
+| secu3 | `INT` | NULL |
+| locp | `INT` | NULL |
+| actp | `NVARCHAR(10)` | NULL |
+| etatp | `INT` | NULL |
+| annee_source | `INT` | NOT NULL |
 
 ---
 
 ## Schéma de jointure
 
 ```
-CARACTERISTIQUES
+ODS_CARACTERISTIQUES (1)
        │
-       │ Num_Acc (1,1)
-       ├──────────────────────────► LIEUX (1,1)
-       │                            Num_Acc
+       ├─── 1:n (Num_Acc) ──────────────► ODS_LIEUX (id_lieu)
        │
-       │ Num_Acc (1,n)
-       └──────────────────────────► VEHICULES (1,n)
-                                    (Num_Acc, id_vehicule)
-                                           │
-                                           │ (Num_Acc, id_vehicule) (1,n)
-                                           └──────────────────────────► USAGERS (1,n)
-                                                                        (Num_Acc, id_usager)
+       ├─── 1:n (Num_Acc) ──────────────► ODS_VEHICULES (Num_Acc, id_vehicule)
+       │                                         │
+       └─── 1:n (Num_Acc) ───┐                   │ 0:n (Num_Acc, id_vehicule)
+                             ▼                   ▼
+                       ODS_USAGERS (Num_Acc, id_usager)
 ```
 
 ---
 
-## Règles de passage MCD → MLD
+## Règles de passage MCD → MLD (puis MLD → DWH)
 
 | Règle appliquée | Résultat |
 |---|---|
-| Entité ACCIDENT → table CARACTERISTIQUES | `Num_Acc` devient PK |
-| Entité LIEU → table LIEUX | `Num_Acc` est PK et FK (relation 1,1 – extension d'ACCIDENT) |
-| Association 1,n ACCIDENT–VEHICULE | `Num_Acc` migre dans VEHICULES comme FK |
-| Association 1,n VEHICULE–USAGER | `(Num_Acc, id_vehicule)` migre dans USAGERS comme FK composite |
-| Clés composites pour VEHICULES et USAGERS | Nécessaires car un même véhicule/usager peut appartenir à plusieurs accidents (réidentification par Num_Acc) |
+| Entité `CARACTERISTIQUE` → `ODS_CARACTERISTIQUES` | `Num_Acc` devient clé primaire |
+| Association `1,n` `CARACTERISTIQUE`–`LIEU` → `ODS_LIEUX` | Clé technique `id_lieu` + clé étrangère `Num_Acc` (sans perte multi-lieux 2023+) |
+| Association `1,n` `CARACTERISTIQUE`–`VEHICULE` → `ODS_VEHICULES` | Clé composite `(Num_Acc, id_vehicule)` |
+| Associations `CARACTERISTIQUE`/`VEHICULE`–`USAGER` → `ODS_USAGERS` | Clé composite `(Num_Acc, id_usager)` + référence `id_vehicule` |
+| Passage ODS → Entrepôt `BAAC_DWH` (`SQL/03_create_BAAC_DWH.sql`) | Modèle en constellation : 7 dimensions avec sentinelles `-1`, 2 tables de faits (`FAIT_ACCIDENT`, `FAIT_VICTIME`) et 1 table pont (`BRIDGE_ACCIDENT_LIEU`) |

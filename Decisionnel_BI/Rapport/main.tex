@@ -254,12 +254,12 @@ Le schéma retenu (Figure~\ref{fig:mcd}) s'organise autour de quatre entités pr
     \item Les tables \code{REF\_*} isolent toutes les variables catégorielles codées numériquement (\code{lum}, \code{atm}, \code{int}, \code{agg}, \code{col}, \code{catr}, \code{circ}, etc.). Cette séparation en 3NF évite de répéter des libellés textuels et sécurise l'intégrité des codes.
 \end{itemize}
 
-Quatre associations relient ces entités pivots :
+Quatre associations relient ces entités pivots (exprimées ci-dessous en notation Merise stricte ; sur la capture initiale issue de Looping en Figure~\ref{fig:mcd}, trois sens de lecture et le libellé \emph{Athmosphere} / \code{0,1} sur \code{REF\_SEXE} ont été corrigés ensuite lors du passage au MLD et aux scripts SQL) :
 \begin{itemize}
-    \item \code{CARACTERISTIQUE} (0,n) -- (1,1) \code{LIEU} (\emph{Se situe}) : chaque lieu enregistré est rattaché à un accident précis. Lors du passage aux données réelles 2023--2025, nous avons d'ailleurs constaté qu'un même \code{Num\_Acc} pouvait correspondre à plusieurs lignes dans \code{lieux.csv} sur les carrefours, ce qui a directement conditionné la déduplication mise en place lors du chargement du Data Warehouse.
-    \item \code{CARACTERISTIQUE} (1,1) -- (1,n) \code{VEHICULE} (\emph{Implique}) : un accident corporel fait intervenir au moins un véhicule (collision, obstacle fixe ou piéton heurté), et un enregistrement véhicule appartient à un seul accident.
-    \item \code{VEHICULE} (1,1) -- (0,n) \code{USAGER} (\emph{Transporte}) : un véhicule peut être vide au moment du choc (par exemple en stationnement) ou transporter plusieurs occupants. Un usager est rattaché administrativement à un seul véhicule dans la fiche source.
-    \item \code{CARACTERISTIQUE} (1,1) -- (1,n) \code{USAGER} (\emph{Concerne}) : tout accident corporel implique au moins une personne, et chaque fiche usager renvoie à un accident unique.
+    \item \code{CARACTERISTIQUE} (1,n) -- (1,1) \code{LIEU} (\emph{Se situe}) : chaque lieu enregistré est rattaché à un accident précis. Jusqu'en 2022, la relation était en pratique \code{1:1} ; à partir de 2023, un même \code{Num\_Acc} comporte plusieurs lignes dans \code{lieux.csv} sur environ 28,8~\% des accidents (carrefours multi-voies), ce qui a conduit à conserver l'exhaustivité des lignes dans \code{BRIDGE\_ACCIDENT\_LIEU} et à définir une règle déterministe de voie principale pour \code{FAIT\_ACCIDENT}.
+    \item \code{CARACTERISTIQUE} (1,n) -- (1,1) \code{VEHICULE} (\emph{Implique}) : un accident corporel fait intervenir au moins un véhicule (collision, obstacle fixe ou piéton heurté), et chaque enregistrement véhicule appartient à un seul accident.
+    \item \code{VEHICULE} (0,n) -- (0,1) \code{USAGER} (\emph{Transporte / Est associé à}) : un véhicule peut ne compter aucun usager au moment du choc (par exemple en stationnement) ou en impliquer plusieurs ; un usager est rattaché à au plus un véhicule dans la fiche source (occupant ou piéton heurté, voire non identifié lors d'un délit de fuite).
+    \item \code{CARACTERISTIQUE} (1,n) -- (1,1) \code{USAGER} (\emph{Concerne}) : tout accident corporel implique au moins une personne, et chaque fiche usager renvoie à un accident unique.
 \end{itemize}
 
 % =============================================================================
@@ -306,10 +306,10 @@ Usagers (\code{USAGER}) & \code{REF\_SEXE}, \code{REF\_TRAJET}, \code{REF\_GRAVI
 \toprule
 \textbf{Table source} & \textbf{Clé étrangère} & \textbf{Origine et table référencée} \\
 \midrule
-\code{LIEU} & \code{Num\_Acc} & Association \guill{Se situe} (1,1)--(0,n) avec \code{CARACTERISTIQUE}. Réfère \code{CARACTERISTIQUE(Num\_Acc)}. \\
-\code{VEHICULE} & \code{Num\_Acc} & Association \guill{Implique} (1,1)--(1,n) avec \code{CARACTERISTIQUE}. Réfère \code{CARACTERISTIQUE(Num\_Acc)}. \\
-\code{USAGER} & \code{Num\_Acc} & Association \guill{Concerne} (1,1)--(1,n) avec \code{CARACTERISTIQUE}. Réfère \code{CARACTERISTIQUE(Num\_Acc)}. \\
-\code{USAGER} & \code{id\_vehicule} & Association \guill{Transporte} (1,1)--(0,n) avec \code{VEHICULE}. Réfère \code{VEHICULE(id\_vehicule)}. \\
+\code{LIEU} & \code{Num\_Acc} & Association \guill{Se situe} : \code{LIEU} (1,1) -- (1,n) \code{CARACTERISTIQUE}. Réfère \code{CARACTERISTIQUE(Num\_Acc)}. \\
+\code{VEHICULE} & \code{Num\_Acc} & Association \guill{Implique} : \code{VEHICULE} (1,1) -- (1,n) \code{CARACTERISTIQUE}. Réfère \code{CARACTERISTIQUE(Num\_Acc)}. \\
+\code{USAGER} & \code{Num\_Acc} & Association \guill{Concerne} : \code{USAGER} (1,1) -- (1,n) \code{CARACTERISTIQUE}. Réfère \code{CARACTERISTIQUE(Num\_Acc)}. \\
+\code{USAGER} & \code{id\_vehicule} & Association \guill{Transporte} : \code{USAGER} (0,1) -- (0,n) \code{VEHICULE}. Réfère \code{VEHICULE(id\_vehicule)}. \\
 \code{USAGER} & \code{code\_secu1, 2, 3} & Triple référence vers \code{REF\_SECURITE(code)} pour stocker jusqu'à trois équipements de sécurité par usager. \\
 \bottomrule
 \end{tabularx}
@@ -330,7 +330,7 @@ Un modèle relationnel en 3NF convient bien à la cohérence des données, mais 
 \begin{figure}[H]
 \centering
 \figbig[0.92\linewidth]{conception_capture_c2_modele_decisionnel_initial.png}
-\caption{Modèle décisionnel initial en constellation autour de \code{FAIT\_ACCIDENT} et \code{FAIT\_VICTIME}.}
+\caption{Modèle décisionnel initial en constellation autour de \code{FAIT\_ACCIDENT} et \code{FAIT\_VICTIME} (schéma conceptuel de départ sous Looping ; au niveau physique, chaque ligne de fait référence exactement une ligne \code{(1,1)} par dimension).}
 \label{fig:dwh_init}
 \end{figure}
 
@@ -374,7 +374,7 @@ Pour passer de la conception à un entrepôt fonctionnel sans multiplier les dif
 \subsection{Limites des imports SSMS et création de la base}
 Nos premiers essais d'importation directe dans SSMS n'ont pas abouti. L'assistant graphique \emph{Import Flat File} refuse de charger des données dans une table qui existe déjà, et la commande T-SQL \code{BULK INSERT} plante dès qu'une colonne déclarée en \code{INT} rencontre une cellule vide ou un caractère imprévu dans les CSV.
 
-Nous avons donc créé une base intermédiaire, \code{BAAC\_STAGING} localemenet. Son rôle est simple : stocker les quatre fichiers bruts au format texte sans rejeter aucune ligne, garder une trace fidèle des fichiers source et pouvoir relancer les traitements ETL sans relire les CSV à chaque essai.
+Nous avons donc créé une base intermédiaire, \code{BAAC\_STAGING}, localement. Son rôle est simple : stocker les quatre fichiers bruts au format texte sans rejeter aucune ligne, garder une trace fidèle des fichiers source et pouvoir relancer les traitements ETL sans relire les CSV à chaque essai.
 
 La création de cette base par script Python a demandé deux réglages qui nous ont d'abord bloqués. En effet, il faut se connecter à \code{master} car SQL Server interdit l'instruction \code{CREATE DATABASE} à l'intérieur d'une transaction explicite.
 
@@ -532,7 +532,7 @@ Calculer l'âge par rapport à \code{annee\_source} plutôt qu'à l'année coura
 \subsection{Incident de chargement sur \code{ODS\_VEHICULES} et verrouillage}
 Deux problèmes sont survenus pendant la mise au point de la couche ODS. Le premier, venait d'un verrouillage occasionnel du fichier \code{BAAC\_ETL.ispac} sous Visual Studio.
 
-Le second était plus compliqué. Lors de notre premier contrôle pluriannuel, une requête \code{NOT EXISTS} entre \code{STG\_VEHICULES} et \code{ODS\_VEHICULES} a fait apparaître un déficit de 253 858 véhicules : il manquait notamment toutes les lignes de 2023 et presque tout 2025 (464 lignes chargées sur 93 865, Figure~\ref{fig:anom_veh}), ce qui minorait silencieusement \code{nb\_vehicules\_impliques} dans le DWH. En inspectant le package, nous avons vu que la destination \code{ODS\_VEHICULES} était restée en mode d'insertion ligne par ligne au lieu du chargement rapide. Une interruption en cours de route a donc laissé la table partiellement remplie. Le passage en chargement rapide dans les deux packages ODS, suivi d'un rechargement propre et de l'ajout d'un contrôle \code{ecart\_veh} dans la requette a définitivement réglé le problème.
+Le second était plus compliqué. Lors de notre premier contrôle pluriannuel, une requête \code{NOT EXISTS} entre \code{STG\_VEHICULES} et \code{ODS\_VEHICULES} a fait apparaître un déficit de 253 858 véhicules : il manquait notamment toutes les lignes de 2023 et presque tout 2025 (464 lignes chargées sur 93 865, Figure~\ref{fig:anom_veh}), ce qui minorait silencieusement \code{nb\_vehicules\_impliques} dans le DWH. En inspectant le package, nous avons vu que la destination \code{ODS\_VEHICULES} était restée en mode d'insertion ligne par ligne au lieu du chargement rapide. Une interruption en cours de route a donc laissé la table partiellement remplie. Le passage en chargement rapide dans les deux packages ODS, suivi d'un rechargement propre et de l'ajout d'un contrôle \code{ecart\_veh} dans la requête a définitivement réglé le problème.
 
 \begin{figure}[H]
 \centering
@@ -546,7 +546,7 @@ Le second était plus compliqué. Lors de notre premier contrôle pluriannuel, u
 \label{sec:dwh_impl}
 
 \subsection{Création de la base et ajustements par rapport au modèle initial}
-Une fois \code{BAAC\_ODS} validée sur le l'année 2024, nous avons créé \code{BAAC\_DWH} dans une requête, puis exécuté un script qui supprime d'abord les deux tables de faits puis les sept dimensions avant de les recréer.
+Une fois \code{BAAC\_ODS} validée sur l'année 2024, nous avons créé \code{BAAC\_DWH} dans une requête, puis exécuté un script qui supprime d'abord la table pont et les deux tables de faits, puis les sept dimensions avant de les recréer.
 
 Toutes les dimensions possèdent une clé technique auto-incrémentée \code{tk\_*} (\code{INT IDENTITY(1,1)}), tandis que \code{FAIT\_ACCIDENT} et \code{FAIT\_VICTIME} ne contiennent que des colonnes numériques, sans aucune clé étrangère nullable (Figures~\ref{fig:dwh1} et~\ref{fig:dwh2}). Parmi les sept dimensions, six sont alimentées depuis \code{BAAC\_ODS}~; seule \code{DIM\_GRAVITE} est pré-remplie une fois pour toutes via \code{SET IDENTITY\_INSERT DIM\_GRAVITE ON} avec cinq lignes fixes (1 Indemne, 2 Tué, 3 Blessé hospitalisé, 4 Blessé léger, 5 Non renseigné pour le code \code{-1}) et une colonne \code{ordre\_gravite} (0 à 4) qui sert ensuite à trier la gravité dans l'ordre logique sous Power BI.
 
@@ -554,13 +554,13 @@ Entre le modèle théorique et la base physique finale, nous avons procédé à 
 \begin{enumerate}
     \item Nous avons relié \code{DIM\_CONDITIONS} et \code{DIM\_LIEU\_ROUTE} non seulement à \code{FAIT\_ACCIDENT}, mais aussi à \code{FAIT\_VICTIME}. Les quatre dimensions de contexte sont ainsi partagées entre les deux faits, ce qui permet par exemple d'analyser la gravité individuelle selon la météo ou le type de route.
     \item Plusieurs colonnes prévues au départ dans le SQL (\code{tk\_fait\_*}, répétition des clés naturelles \code{NPK\_*} dans chaque dimension, \code{age\_usager} dans \code{FAIT\_VICTIME}, noms de régions et libellés calendaires étendus) ont été simplifiées : la traçabilité par \code{Num\_Acc} et \code{id\_usager} est déjà assurée dans \code{BAAC\_ODS}, \code{age\_usager} est rangé dans \code{DIM\_PROFIL\_USAGER}, et les hiérarchies d'affichage (départements, régions, saisons, tranches d'âge fines) sont gérées directement en couche Power BI.
-    \item Pour les piétons sans véhicule ou les valeurs manquantes, plutôt que d'injecter manuellement une ligne négative \code{tk\_vehicule = -1} qui casse la continuité d'\code{IDENTITY(1,1)}, nous avons combiné des jointures \code{LEFT JOIN}, une normalisation symétrique \code{ISNULL(..., -1)} et un repli vers la clé 1 (\code{REPLACENULL(tk\_*, 1)}) dans le bloc \code{Audit et Sécurisation}, plus \code{tk\_gravite = 5} pour les gravités codées \code{-1}.
+    \item Pour les piétons sans véhicule ou les valeurs manquantes, nous avons finalement inséré un membre sentinelle explicite \code{tk\_* = -1} (\guill{Non renseigné}) dans chacune des six dimensions variables (via \code{SET IDENTITY\_INSERT ON}, sans rompre la séquence \code{IDENTITY(1,1)} des clés positives), combiné à des jointures \code{LEFT JOIN}, une normalisation symétrique \code{ISNULL(..., -1)} (et \code{-999} pour les coordonnées GPS afin d'éviter toute confusion avec le méridien $0^\circ$) et un repli \code{REPLACENULL(tk\_*, -1)} dans \code{Audit et Sécurisation}, plus \code{tk\_gravite = 5} pour les gravités codées \code{-1}. Un premier prototype sur 2024 avait d'abord testé un repli provisoire vers la clé~1 avant l'adoption définitive de ces membres sentinelles \code{-1}.
 \end{enumerate}
 
 \begin{figure}[H]
 \centering
 \figbig[0.94\linewidth]{dwh_capture_01_constellation_ssms.png}
-\caption{Diagramme physique \code{dbo.BAAC\_DWH\_constellation} sous SSMS}
+\caption{Diagramme physique \code{dbo.BAAC\_DWH\_constellation} sous SSMS (capture initiale avant ajout de la table pont \code{BRIDGE\_ACCIDENT\_LIEU}).}
 \label{fig:dwh1}
 \end{figure}
 
@@ -581,7 +581,7 @@ Entre le modèle théorique et la base physique finale, nous avons procédé à 
 \end{figure}
 
 \subsection{Package \code{LOAD\_DWH.dtsx}, \code{MASTER\_PIPELINE.dtsx} et alimentation des dimensions}
-Le package \code{LOAD\_DWH.dtsx} relie \code{BAAC\_ODS} à \code{BAAC\_DWH} avec \code{MSOLEDBSQL.1} (Figure~\ref{fig:dwh3}) et exécute neuf tâches dans l'ordre : \code{Vider Le DWH}, les six dimensions variables, \code{FAIT\_ACCIDENT}, puis \code{FAIT\_VICTIME} (Figure~\ref{fig:dwh4}a). Comme SQL Server refuse \code{TRUNCATE TABLE} sur des tables référencées par des clés étrangères, la tâche de purge utilise des \code{DELETE} (les faits d'abord, les six dimensions ensuite), sans toucher à \code{DIM\_GRAVITE}. Un package maître \code{MASTER\_PIPELINE.dtsx} enchaîne ensuite \code{ODS\_BAAC.dtsx} puis \code{LOAD\_DWH.dtsx} en une seule exécution (Figure~\ref{fig:dwh4}b).
+Le package \code{LOAD\_DWH.dtsx} relie \code{BAAC\_ODS} à \code{BAAC\_DWH} avec \code{MSOLEDBSQL.1} (Figure~\ref{fig:dwh3}) et exécute dix tâches dans l'ordre : \code{Vider Le DWH}, les six dimensions variables, \code{FAIT\_ACCIDENT}, \code{FAIT\_VICTIME}, puis \code{Charger BRIDGE\_ACCIDENT\_LIEU} (la Figure~\ref{fig:dwh4}a montre la version initiale à neuf tâches avant l'ajout de la table pont). Comme SQL Server refuse \code{TRUNCATE TABLE} sur des tables référencées par des clés étrangères, la tâche de purge utilise des \code{DELETE} (table pont et faits d'abord, six dimensions hors sentinelles \code{-1} ensuite), sans toucher à \code{DIM\_GRAVITE}. Un package maître \code{MASTER\_PIPELINE.dtsx} enchaîne ensuite \code{ODS\_BAAC.dtsx} puis \code{LOAD\_DWH.dtsx} en une seule exécution (Figure~\ref{fig:dwh4}b).
 
 \begin{figure}[H]
 \centering
@@ -610,11 +610,11 @@ Pour charger les six dimensions, nous avons évité le composant SSIS \emph{Trie
 
 Sur l'année 2024, cette mise au point unitaire a chargé les six dimensions suivantes (Figures~\ref{fig:dwh_dim1} et~\ref{fig:dwh_dim2}) :
 \begin{itemize}
-    \item \code{DIM\_TEMPS} (41594 lignes en 2024) : \code{date\_complete}, \code{nom\_mois}, \code{trimestre}, \code{semestre}, \code{tranche\_horaire} (quatre plages de 6 heures) et \code{periode\_journee} (Jour/Nuit), avec \code{ISNULL(heure, -1)} et \code{ISNULL(minute\_acc, -1)}.
+    \item \code{DIM\_TEMPS} (41 594 lignes en 2024) : \code{date\_complete}, \code{nom\_mois}, \code{trimestre}, \code{semestre}, \code{tranche\_horaire} (quatre plages de 6 heures) et \code{periode\_journee} (Jour/Nuit), avec \code{ISNULL(heure, -1)} et \code{ISNULL(minute\_acc, -1)}.
     \item \code{DIM\_LOCALISATION} (53 797 lignes) : \code{dep}, \code{code\_commune}, \code{agg\_libelle}, \code{adr}, \code{lat} et \code{long\_}.
     \item \code{DIM\_CONDITIONS} (1 082 combinaisons) : regroupement de la luminosité, de la météo, du type de collision et de l'intersection en une dimension contextuelle unique pour limiter le nombre de clés étrangères dans les faits.
     \item \code{DIM\_LIEU\_ROUTE} (14 697 profils) : catégorie de route, régime de circulation, état de surface, nombre de voies, \code{vma} et \code{tranche\_vitesse}.
-    \item \code{DIM\_VEHICULE} (20 887 combinaisons) : codes BAAC d'origine, regroupement en sept grandes familles de véhicules, point de choc et motorisation.
+    \item \code{DIM\_VEHICULE} (20 887 combinaisons) : codes BAAC d'origine, regroupement en 18 familles normalisées en SQL (regroupées ensuite en 12 catégories analytiques sous Power BI, distinguant vélo, VAE, trottinette/EDPM, EDP sans moteur et motos/scooters $>125$~cm\textsuperscript{3}), point de choc et motorisation.
     \item \code{DIM\_PROFIL\_USAGER} (19 652 profils) : catégorie d'usager, sexe, \code{an\_nais}, \code{age\_usager}, cinq tranches d'âge (0-17, 18-24, 25-64, 65+, Inconnu), motif de trajet et \code{secu1} à \code{secu3}.
 \end{itemize}
 
@@ -666,7 +666,7 @@ L'alimentation des faits demande plus d'attention, en particulier à cause de tr
 \begin{enumerate}
     \item Comme \code{ODS\_LIEUX} contient plusieurs voies pour un même accident à partir de 2023 ($\approx 28{,}8$~\% des cas), la requête SQL retient une voie principale unique par une règle déterministe de complétude (priorité aux lignes ayant \code{vma > 0}, \code{circ > 0}, \code{surf > 0}, \code{nbv > 0} et un nom de voie renseigné, puis tri reproductible sur \code{vma DESC}, \code{catr ASC}, \code{voie}, \code{pr}). En parallèle, la table pont \code{BRIDGE\_ACCIDENT\_LIEU} conserve 100~\% des lignes de \code{ODS\_LIEUX} (324 044 lignes sur 2021--2025) avec leur rang et un facteur de pondération \code{poids\_lieu} pour éviter tout double comptage.
     \item Les mesures sont pré-agrégées dans deux CTE (expression de table commune) (\code{Aggr\_Vehicules} par \code{COUNT(DISTINCT id\_vehicule)} et \code{Aggr\_Usagers} par gravité) jointes en \code{LEFT JOIN} sur \code{ODS\_CARACTERISTIQUES}.
-    \item Comme les composants {Recherche} (\code{Lookup}) de SSIS ne font pas correspondre \code{NULL = NULL}, les clés de jointure sont normalisées des deux côtés (\code{-1}, \code{''} ou \code{0}). Sans cette étape, plusieurs lignes déclenchaient une violation de contrainte \code{NOT NULL} sur \code{tk\_localisation}.
+    \item Comme les composants {Recherche} (\code{Lookup}) de SSIS ne font pas correspondre \code{NULL = NULL}, les clés de jointure sont normalisées des deux côtés (\code{-1} pour les codes numériques, \code{''} pour les textes et \code{-999} pour les coordonnées GPS, afin d'éviter toute confusion avec le méridien $0^\circ$ qui traverse la France). Sans cette étape, plusieurs lignes déclenchaient une violation de contrainte \code{NOT NULL} sur \code{tk\_localisation}.
 \end{enumerate}
 
 Quatre {Lookups} en cache complet (réglés sur {Ignorer l'échec}) récupèrent les quatre clés techniques. Le bloc \code{Audit et Sécurisation} applique ensuite \code{REPLACENULL(tk\_*, -1)} (repli vers les membres sentinelles « Non renseigné » initialisés à \code{-1} dans chaque dimension variable, et \code{5} pour \code{tk\_gravite}) ainsi que \code{GETDATE()} avant écriture en chargement rapide.
@@ -689,7 +689,7 @@ Pour \code{Charger FAIT\_VICTIME} (11 composants, Figure~\ref{fig:dwh_faits}b), 
 \label{fig:dwh_faits}
 \end{figure}
 
-Avant de charger les autres années, nous avons vérifié les résultats de 2024 dans SSMS (Figure~\ref{fig:rec2024}). Les comptages concordent à l'unité près entre \code{BAAC\_ODS}, \code{FAIT\_ACCIDENT} et \code{FAIT\_VICTIME} (54 402 accidents, 92 678 véhicules, 125 187 usagers, 3 432 tués, 19 126 hospitalisés, 49 709 blessés légers, 52 920 indemnes). L'audit des {Lookups} confirme par ailleurs que plus de 99,95~\% des lignes trouvent directement leur membre dimensionnel sans passer par la valeur de repli \code{tk\_* = 1} (au maximum 24 lignes sur 54 402 pour la localisation).
+Avant de charger les autres années, nous avons vérifié les résultats de 2024 dans SSMS (Figure~\ref{fig:rec2024}). Les comptages concordent à l'unité près entre \code{BAAC\_ODS}, \code{FAIT\_ACCIDENT} et \code{FAIT\_VICTIME} (54 402 accidents, 92 678 véhicules, 125 187 usagers, 3 432 tués, 19 126 hospitalisés, 49 709 blessés légers, 52 920 indemnes). Lors de ce premier contrôle pilote (avant l'adoption des membres sentinelles \code{-1} et la normalisation symétrique de tous les {Lookups}), plus de 99,95~\% des lignes trouvaient déjà directement leur membre dimensionnel (au maximum 24 lignes en repli sur 54 402 pour la localisation, Figure~\ref{fig:rec2024}b) ; dans la version finale consolidée, ce taux de repli sur les sentinelles \code{-1} tombe à 0~\%.
 
 \begin{figure}[H]
 \centering
@@ -701,7 +701,7 @@ Avant de charger les autres années, nous avons vérifié les résultats de 2024
 \begin{minipage}[t]{0.46\linewidth}
     \centering
     \figframe[0.96\linewidth]{dwh_capture_15b_audit_fallback_lookups.png}
-    \subcap{(b) Contrôle du repli \code{tk\_* = 1} ($>99{,}95$~\% direct).}
+    \subcap{(b) Premier contrôle pilote avant sentinelles \code{-1} ($>99{,}95$~\% direct).}
 \end{minipage}
 \caption{Premier résultat et audit de précision des recherches sur l'année 2024.}
 \label{fig:rec2024}
@@ -720,13 +720,13 @@ Pour débloquer la situation, on a combiné le passage au chargement annuel incr
 \subsection{Détection des années sur l'API \code{data.gouv.fr}}
 En amont, le script Python initial a été remplacé par \code{import\_staging\_multi\_annees.py}. Il interroge l'API v2 de \code{data.gouv.fr} sur l'identifiant permanent du jeu de données BAAC, écarte les fichiers d'immatriculations, ne garde que les années qui possèdent bien leurs quatre fichiers CSV complets et compare cette liste aux années déjà présentes dans les quatre tables \code{STG\_*}.
 
-Le script gère aussi les changements de noms de colonnes d'une année à l'autre, par exemple \code{Accident\_Id} en 2022 au lieu de \code{Num\_Acc}, ou encore \code{id\_usager} et \code{usager\_id}. Chaque nouvelle année est importée dans une transaction (\code{DELETE WHERE annee\_source = :annee} suivi d'un \code{INSERT} par paquets de 5 000 lignes). Lors de son exécution réelle, le script a repéré automatiquement l'année 2025 et inséré 346 450 nouvelles lignes dans \code{BAAC\_STAGING}.
+Le script gère aussi les variations de nommage d'une année à l'autre : fichiers \code{carcteristiques-2021.csv} / \code{2022.csv} publiés avec une faute de frappe sur \code{data.gouv.fr}, renommage \code{Accident\_Id} en 2022 au lieu de \code{Num\_Acc}, correspondance insensible à la casse des colonnes cibles et contrôle strict des éventuelles lignes mal formées. Chaque nouvelle année est importée dans une transaction (\code{DELETE WHERE annee\_source = :annee} suivi d'un \code{INSERT} par paquets de 5 000 lignes). Lors de son exécution réelle, le script a repéré automatiquement l'année 2025 et inséré 346 450 nouvelles lignes dans \code{BAAC\_STAGING}.
 
 \subsection{Packages SSIS incrémentaux}
 Côté SSIS, nous avons conservé \code{ODS\_BAAC.dtsx} et \code{LOAD\_DWH.dtsx} pour pouvoir reconstruire l'ensemble depuis zéro en cas de besoin, et ajouté deux packages incrémentaux fonctionnant année par année :
 \begin{itemize}
-    \item \code{ODS\_BAAC\_INCREMENTAL.dtsx} (Figure~\ref{fig:ods_inc}) s'appuie sur une variable de niveau package \code{User::AnneeSource} (\code{Int32}). Chaque \code{TRUNCATE} est remplacé par \code{DELETE FROM ODS\_* WHERE annee\_source = ?}. Les quatre sources OLE DB lisent leur requête depuis des variables \code{String} dynamiques (\code{SqlStg*}, car le pilote \code{MSOLEDBSQL.1} ne parvenait pas à déduire le type du paramètre \code{?} dans les requêtes contenant \code{TRY\_CAST}.
-    \item \code{LOAD\_DWH\_INCREMENTAL.dtsx} (Figure~\ref{fig:dwh_inc}) applique la même logique à l'entrepôt. La tâche \code{Vider Le DWH} ne supprime que les lignes de l'année ciblée dans \code{FAIT\_VICTIME} et \code{FAIT\_ACCIDENT}, sans toucher aux sept dimensions ni aux compteurs \code{IDENTITY}. Six variables dynamiques \code{SqlDim*} mettent chaque dimension dans une CTE \code{Candidats} filtrée par \code{WHERE NOT EXISTS} (avec \code{ISNULL} sur les colonnes nullables) pour n'ajouter que les combinaisons inédites, et \code{SqlFaitAccident} / \code{SqlFaitVictime} appliquent le filtre \code{annee\_source} dans chaque CTE et jointure.
+    \item \code{ODS\_BAAC\_INCREMENTAL.dtsx} (Figure~\ref{fig:ods_inc}) s'appuie sur une variable de niveau package \code{User::AnneeSource} (\code{Int32}). Chaque \code{TRUNCATE} est remplacé par \code{DELETE FROM ODS\_* WHERE annee\_source = ?}. Les quatre sources OLE DB lisent leur requête depuis des variables \code{String} dynamiques (\code{SqlStg*}), car le pilote \code{MSOLEDBSQL.1} ne parvenait pas à déduire le type du paramètre \code{?} dans les requêtes contenant \code{TRY\_CAST}.
+    \item \code{LOAD\_DWH\_INCREMENTAL.dtsx} (Figure~\ref{fig:dwh_inc}) applique la même logique à l'entrepôt. La tâche \code{Vider Le DWH} ne supprime que les lignes de l'année ciblée dans \code{BRIDGE\_ACCIDENT\_LIEU}, \code{FAIT\_VICTIME} et \code{FAIT\_ACCIDENT}, sans toucher aux sept dimensions ni aux compteurs \code{IDENTITY}. Six variables dynamiques \code{SqlDim*} mettent chaque dimension dans une CTE \code{Candidats} filtrée par \code{WHERE NOT EXISTS} (avec normalisation \code{ISNULL} symétrique) pour n'ajouter que les combinaisons inédites, \code{SqlFaitAccident} / \code{SqlFaitVictime} appliquent le filtre \code{annee\_source} dans chaque CTE et jointure, et une tâche finale \code{Charger BRIDGE\_ACCIDENT\_LIEU} réinsère l'ensemble des lieux du millésime.
 \end{itemize}
 
 Lors du paramétrage de ces deux packages, nous avons dû corriger deux erreurs courantes sous SSIS : une variable \code{AnneeSource} créée par erreur avec une portée locale au lieu du niveau package, et une variable \code{SqlDimTemps} laissée en \code{Int32} au lieu de \code{String}. Une fois ces deux réglages corrigés, les deux packages se sont exécutés sans erreur sur l'année 2025.
@@ -768,7 +768,7 @@ Lors du paramétrage de ces deux packages, nous avons dû corriger deux erreurs 
 \begin{minipage}[t]{0.48\linewidth}
     \centering
     \figframe[0.96\linewidth]{dwh_capture_13b_vider_dwh_delete.png}
-    \subcap{(b) Purge des faits seuls dans \code{Vider Le DWH}.}
+    \subcap{(b) Purge filtrée dans \code{Vider Le DWH} (avant ajout de la table pont).}
 \end{minipage}
 \par\vspace{6pt}
 \begin{minipage}[t]{0.86\linewidth}
@@ -780,8 +780,8 @@ Lors du paramétrage de ces deux packages, nous avons dû corriger deux erreurs 
 \label{fig:dwh_inc}
 \end{figure}
 
-\subsection{Automatisation de la chaine d'alimentation}
-Pour automatiser toute la chaîne de bout en bout, notre idée initiale était de déclencher les packages depuis Python. 
+\subsection{Automatisation de la chaîne d'alimentation}
+Pour automatiser toute la chaîne de bout en bout, notre idée initiale était de déclencher les packages SSIS depuis Python. Cependant, l'utilitaire en ligne de commande \code{DTExec.exe} exige une licence SQL Server Standard ou Enterprise pour s'exécuter hors de Visual Studio, ce qui bloque son appel direct sous SQL Server Express.
 Nous avons donc retenu une organisation hybride. Les packages restent notre référence graphique SSIS sous Visual Studio, tandis que l'exécution planifiée enchaîne \code{import\_staging\_multi\_annees.py} avec un module Python/T-SQL, \code{etl\_ods\_dwh\_sql.py}. Ce script applique exactement les mêmes règles SQL ODS et DWH à l'intérieur d'une seule transaction et exécute une vérification automatique avant le \code{COMMIT}. Au passage, il a fallu créer la table temporaire \code{\#AccKeys} par une instruction \code{CREATE TABLE} explicite avant l'insertion paramétrée. Testé sur 2025, le script a validé l'année complète en 146,4 secondes avec zéro écart.
 
 L'ensemble est appelé par \code{lancer\_pipeline\_baac.bat} (avec journalisation dans \code{pipeline\_baac.log}) et déclenché par la tâche planifiée  \code{BAAC\_Pipeline\_Automatique}, programmée chaque 1er décembre à 8 h 00 pour suivre le calendrier habituel de publication de l'ONISR (Figure~\ref{fig:s3}).
@@ -814,11 +814,11 @@ Le résultat final entre \code{BAAC\_STAGING}, \code{BAAC\_ODS} et \code{BAAC\_D
 \begin{table}[H]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{crrrrr}
 \toprule
-\textbf{Millésime} & \textbf{\code{FAIT\_ACCIDENT}} & \textbf{\code{ODS\_LIEUX}} & \textbf{Véhicules} & \textbf{\code{FAIT\_VICTIME}} & \textbf{Écart global} \\
- & (STG / ODS / DWH) & (STG / ODS) & (ODS / DWH) & (STG / ODS / DWH) & \\
+\textbf{Millésime} & \textbf{\code{FAIT\_ACCIDENT}} & \textbf{Lieux} & \textbf{Véhicules} & \textbf{\code{FAIT\_VICTIME}} & \textbf{Écart} \\
+ & (STG/ODS/DWH) & (STG/ODS/Pont) & (ODS/DWH) & (STG/ODS/DWH) & \\
 \midrule
 2021 & 56 518 & 56 518 & 97 315 & 129 248 & 0 \\
 2022 & 55 302 & 55 302 & 94 493 & 126 662 & 0 \\
@@ -840,7 +840,7 @@ Enfin, les quatre totaux de gravité concordent exactement entre \code{BAAC\_ODS
 \begin{figure}[H]
 \centering
 \figbig[0.92\linewidth]{dwh_capture_15c_recette_pluriannuelle_2021_2025.png}
-\caption{Résultat définitif (2021--2025) sous SSMS.}
+\caption{Contrôle tripartite (2021--2025) sous SSMS (capture antérieure à l'ajout des six sentinelles \code{-1} et de \code{BRIDGE\_ACCIDENT\_LIEU}, qui portent ensuite les totaux à 668 366 lignes de dimensions et 1 901 809 lignes au total).}
 \label{fig:rec2025}
 \end{figure}
 
@@ -875,7 +875,7 @@ Comme \code{DIM\_TEMPS} descend à la minute d'accident (plusieurs lignes porten
 \code{Victimes par Accident} & \code{FAIT\_ACCIDENT} & \code{Nb Victimes / Nb Accidents} : nombre moyen de victimes par accident. \\
 \code{Var Accidents / Tues \%} & \code{FAIT\_ACCIDENT} & Évolution annuelle $N$ vs $N-1$ (et écart en points pour la létalité). \\
 \code{Usagers (Victime)} & \code{FAIT\_VICTIME} & \code{COUNTROWS(FAIT\_VICTIME)} : ensemble des personnes impliquées, indemnes compris. \\
-\code{Letalite Usager \%} & \code{FAIT\_VICTIME} & \code{Tues (Victime) / Usagers (Victime)} : part des personnes décédées parmi les impliqués. \\
+\code{Letalite Usager \%} & \code{FAIT\_VICTIME} & \code{Tues (Victime) / Usagers (Victime)} : part des personnes décédées parmi les impliqués (et version \code{Letalite Occupant \%} filtrée sur \code{catu\_code IN \{1, 2\}} pour la page 4). \\
 \bottomrule
 \end{tabularx}
 \caption{Principales mesures DAX utilisées dans \code{REPORTING\_MOURAD\_TOGNIFODE.pbix}.}
@@ -946,7 +946,7 @@ Hors agglomération & 102 671 & 37,2~\% & 11 567 & 67,6~\% & 11,27 \\
 
 La comparaison entre agglomération et hors agglomération fait ressortir un écart très net (Tableau~\ref{tab:ville_campagne} et Figure~\ref{fig:pbi2}). La majorité des accidents (62,8~\%) se produisent en ville, mais plus des deux tiers des décès (67,6~\%) ont lieu hors agglomération. À nombre d'accidents égal, un accident hors agglomération est ainsi 3,52 fois plus souvent mortel (11,27 tués pour 100 accidents contre 3,20 en ville), principalement en raison de vitesses plus élevées.
 
-Sur le nuage de points en échelle logarithmique, on retrouve cette relation inverse entre densité urbaine et gravité au niveau départemental. Les territoires très urbanisés enregistrent beaucoup d'accidents mais des taux de létalité très bas : Paris (22 775 accidents, létalité de 0,79), les Hauts-de-Seine (0,91), le Val-de-Marne (0,98), la Seine-Saint-Denis (0,99), le Rhône (3,00) ou les Bouches-du-Rhône (4,62). À l'opposé, parmi les départements et collectivités comptant au moins 200 accidents sur la période, les taux les plus élevés concernent des territoires ruraux ou ultramarins : Nouvelle-Calédonie (22,02), Haute-Marne (17,57), Dordogne et Jura (16,87), Polynésie française (16,76), Charente (16,43), Haute-Saône (16,14), Landes (15,90) et Mayenne (15,21).
+Sur le nuage de points en échelle logarithmique, on retrouve cette relation inverse entre densité urbaine et gravité au niveau départemental. Les territoires très urbanisés enregistrent beaucoup d'accidents mais des taux de létalité très bas : Paris (22 775 accidents, létalité de 0,79), les Hauts-de-Seine (0,91), le Val-de-Marne (0,98), la Seine-Saint-Denis (0,99), le Rhône (3,00) ou les Bouches-du-Rhône (4,62). À l'opposé, parmi les départements et collectivités comptant au moins 200 accidents sur la période, les dix taux les plus élevés concernent des territoires ruraux ou ultramarins : Nouvelle-Calédonie (22,02), Haute-Marne (17,57), Dordogne et Jura (16,87), Polynésie française (16,76), Charente (16,43), Haute-Saône (16,14), Landes (15,90), Mayenne (15,21) et Cher (14,96).
 
 \subsection{Conditions environnementales, météo et réseau routier}
 
@@ -968,36 +968,38 @@ Du côté des routes, les départementales concentrent à elles seules 57,8~\% d
 \begin{figure}[H]
 \centering
 \figbig[0.98\linewidth]{powerbi_page4_vehicules_mobilites.png}
-\caption{Page 4 du rapport Power BI (\emph{Véhicules \& Mobilités}).}
+\caption{Page 4 du rapport Power BI (\emph{Véhicules \& Mobilités}, vue globale tous usagers rattachés avant application du filtre occupants seuls \code{catu\_code IN \{1, 2\}} détaillé dans le Tableau~\ref{tab:vehicules_grav}).}
 \label{fig:pbi4}
 \end{figure}
+
+Dans les fichiers ONISR, chaque piéton (\code{catu = 3}, soit 47 289 personnes et 2 513 tués sur 2021--2025) est rattaché à l'\code{id\_vehicule} du véhicule qui l'a heurté (dont 648 piétons tués par un utilitaire ou un poids lourd et 84 par un bus ou un car). Sans exclusion des piétons, la létalité apparente d'un poids lourd (2,47~\%) dépasse artificiellement celle d'une voiture (2,40~\%) et celle d'un bus triple (1,23~\% contre 0,36~\%). Pour mesurer fidèlement l'\guill{effet carrosserie}, le Tableau~\ref{tab:vehicules_grav} se restreint donc aux seuls occupants de véhicules (\code{catu\_code IN \{1, 2\}}, conducteurs et passagers, soit 585 973 usagers pour une létalité moyenne de 2,49~\%).
 
 \begin{table}[H]
 \centering
 \small
 \begin{tabular}{lrrrrr}
 \toprule
-\textbf{Catégorie de véhicule} & \textbf{Usagers} & \textbf{Indemnes} & \textbf{Blessés lég.} & \textbf{Hospitalisés} & \textbf{Tués (Létalité)} \\
+\textbf{Catégorie de véhicule} & \textbf{Occupants} & \textbf{Indemnes} & \textbf{Blessés lég.} & \textbf{Hospitalisés} & \textbf{Tués (Létalité)} \\
 \midrule
-Moto / Scooter $> 125$~cm\textsuperscript{3} & 48 424 & 7,64~\% & 51,13~\% & 35,69~\% & 5,51~\% \\
-VAE (Vélo électrique) & 4 137 & 10,49~\% & 64,61~\% & 20,84~\% & 4,04~\% \\
-Vélo & 27 876 & 8,28~\% & 64,74~\% & 23,15~\% & 3,80~\% \\
-Moto / Scooter 50--125 & 20 396 & 9,92~\% & 60,92~\% & 26,38~\% & 2,76~\% \\
-Utilitaire / Poids lourd & 60 605 & 65,83~\% & 23,66~\% & 7,96~\% & 2,47~\% \\
-Voiture particulière & 396 994 & 51,06~\% & 34,70~\% & 11,77~\% & 2,40~\% \\
-Cyclo / Scooter $<50$ & 33 830 & 10,75~\% & 60,32~\% & 26,78~\% & 2,11~\% \\
-Trottinette / EDPM & 14 496 & 11,79~\% & 70,22~\% & 16,29~\% & 1,68~\% \\
-Bus / Car & 9 306 & 58,37~\% & 35,55~\% & 4,80~\% & 1,23~\% \\
-EDP sans moteur & 1 081 & 5,64~\% & 78,63~\% & 14,43~\% & 1,20~\% \\
+Moto / Scooter $> 125$~cm\textsuperscript{3} & 46 874 & 7,75~\% & 50,71~\% & 35,94~\% & 5,57~\% \\
+VAE (Vélo électrique) & 3 825 & 10,43~\% & 63,37~\% & 21,80~\% & 4,37~\% \\
+Vélo & 26 463 & 8,21~\% & 64,00~\% & 23,78~\% & 3,97~\% \\
+Moto / Scooter 50--125 & 19 291 & 10,21~\% & 60,18~\% & 26,75~\% & 2,84~\% \\
+Voiture particulière & 365 165 & 55,29~\% & 32,23~\% & 10,22~\% & 2,19~\% \\
+Cyclo / Scooter $<50$ & 32 268 & 10,99~\% & 59,54~\% & 27,27~\% & 2,15~\% \\
+Trottinette / EDPM & 13 373 & 12,26~\% & 69,27~\% & 16,72~\% & 1,73~\% \\
+Utilitaire / Poids lourd & 55 018 & 72,29~\% & 20,18~\% & 5,91~\% & 1,54~\% \\
+EDP sans moteur & 1 050 & 5,62~\% & 78,48~\% & 14,67~\% & 1,14~\% \\
+Bus / Car & 8 275 & 65,40~\% & 32,30~\% & 1,87~\% & 0,36~\% \\
 \bottomrule
 \end{tabular}
-\caption{Distribution de la gravité des usagers selon le véhicule occupé (2021--2025).}
+\caption{Distribution de la gravité des occupants (\code{catu\_code IN \{1, 2\}}, hors piétons heurtés) selon le véhicule occupé (2021--2025 ; hors catégories \guill{Autre véhicule} et \guill{Non renseigné}, soit 14 371 occupants).}
 \label{tab:vehicules_grav}
 \end{table}
 
-Sur les 633 262 usagers impliqués (létalité moyenne de 2,70~\%), la protection offerte par une carrosserie fait toute la différence (Tableau~\ref{tab:vehicules_grav} et Figure~\ref{fig:pbi4}). En voiture particulière, en utilitaire, en poids lourd ou en bus, entre 51~\% et 66~\% des personnes ressortent indemnes d'un accident corporel. Sur les deux-roues et les engins de déplacement personnel, cette part tombe entre 6~\% et 12~\%. Les motos et scooters de plus de 125~cm\textsuperscript{3} présentent le bilan le plus lourd : 5,51~\% des usagers impliqués sont tués et 35,69~\% sont hospitalisés, soit 41,2~\% de victimes graves.
+Une fois les piétons écartés, la protection offerte par l'habitacle ressort sans ambiguïté (Tableau~\ref{tab:vehicules_grav}). En bus ou car (0,36~\% de tués, 65,40~\% d'indemnes) et en utilitaire ou poids lourd (1,54~\% de tués, 72,29~\% d'indemnes), les occupants sont nettement mieux protégés qu'en voiture particulière (2,19~\% de tués, 55,29~\% d'indemnes). À l'inverse, sur les deux-roues et engins personnels, la part d'indemnes tombe entre 5,6~\% et 12,3~\%. Les motos et scooters de plus de 125~cm\textsuperscript{3} présentent le bilan le plus lourd : 5,57~\% des occupants impliqués sont tués et 35,94~\% sont hospitalisés, soit 41,5~\% de victimes graves, devant le VAE (4,37~\%) et le vélo classique (3,97~\%).
 
-Entre 2021 et 2025, l'évolution du parc ressort nettement dans les courbes de droite. Les usagers impliqués en trottinette ou EDPM progressent de $+147{,}4$~\% (de 1 738 à 4 300, avec des décès passant de 27 à 80), et ceux en vélo à assistance électrique augmentent de $+86{,}4$~\% (de 581 à 1 083), alors que le vélo classique recule de $-9{,}5$~\% (de 5 971 à 5 403). Parallèlement, la part des véhicules électriques ($+134{,}9$~\%, de 3 906 à 9 175 usagers) et hybrides électriques ($+158{,}6$~\%, de 2 492 à 6 444) grimpe fortement, tandis que les motorisations thermiques reculent de $-11{,}0$~\% (de 110 717 à 98 585).
+Entre 2021 et 2025, l'évolution du parc ressort nettement dans les courbes de droite de la Figure~\ref{fig:pbi4} (tous usagers rattachés). Les usagers impliqués en trottinette ou EDPM progressent de $+147{,}4$~\% (de 1 738 à 4 300, avec des décès passant de 27 à 80), et ceux en vélo à assistance électrique augmentent de $+86{,}4$~\% (de 581 à 1 083), alors que le vélo classique recule de $-9{,}5$~\% (de 5 971 à 5 403). Parallèlement, la part des véhicules électriques ($+134{,}9$~\%, de 3 906 à 9 175 usagers) et hybrides électriques ($+158{,}6$~\%, de 2 492 à 6 444) grimpe fortement, tandis que les motorisations thermiques reculent de $-11{,}0$~\% (de 110 717 à 98 585).
 
 \subsection{Profil des usagers et équipements de sécurité}
 

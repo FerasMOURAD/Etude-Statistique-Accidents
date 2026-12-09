@@ -279,7 +279,7 @@ def charger_dwh(cur, annee: int):
                     ELSE N'Inconnu' END AS NVARCHAR(20)) AS nom_mois,
                 CASE WHEN mois BETWEEN 1 AND 3 THEN 1 WHEN mois BETWEEN 4 AND 6 THEN 2
                      WHEN mois BETWEEN 7 AND 9 THEN 3 WHEN mois BETWEEN 10 AND 12 THEN 4 ELSE -1 END AS trimestre,
-                CASE WHEN mois <= 6 THEN 1 ELSE 2 END AS semestre,
+                CASE WHEN mois BETWEEN 1 AND 6 THEN 1 WHEN mois BETWEEN 7 AND 12 THEN 2 ELSE -1 END AS semestre,
                 ISNULL(heure, -1) AS heure,
                 ISNULL(minute_acc, -1) AS minute_acc,
                 CAST(CASE
@@ -314,10 +314,14 @@ def charger_dwh(cur, annee: int):
     cur.execute("""
         WITH Candidats AS (
             SELECT DISTINCT
-                dep, dep AS nom_departement, com AS code_commune, agg AS agg_code,
+                ISNULL(dep, N'') AS dep,
+                ISNULL(dep, N'') AS nom_departement,
+                ISNULL(com, N'') AS code_commune,
+                ISNULL(agg, -1)  AS agg_code,
                 CAST(CASE agg WHEN 1 THEN N'Hors agglomération' WHEN 2 THEN N'En agglomération'
                               ELSE N'Non renseigné' END AS NVARCHAR(50)) AS agg_libelle,
-                adr, lat, long_
+                ISNULL(adr, N'') AS adr,
+                lat, long_
             FROM BAAC_ODS.dbo.ODS_CARACTERISTIQUES
             WHERE annee_source = ?
         )
@@ -329,12 +333,12 @@ def charger_dwh(cur, annee: int):
         WHERE NOT EXISTS (
             SELECT 1 FROM BAAC_DWH.dbo.DIM_LOCALISATION d
             WHERE d.tk_localisation > 0
-              AND ISNULL(d.dep, '') = ISNULL(src.dep, '')
-              AND ISNULL(d.code_commune, '') = ISNULL(src.code_commune, '')
-              AND ISNULL(d.agg_code, -1) = ISNULL(src.agg_code, -1)
-              AND ISNULL(d.adr, '') = ISNULL(src.adr, '')
-              AND ISNULL(d.lat, 0) = ISNULL(src.lat, 0)
-              AND ISNULL(d.long_, 0) = ISNULL(src.long_, 0)
+              AND ISNULL(d.dep, N'') = src.dep
+              AND ISNULL(d.code_commune, N'') = src.code_commune
+              AND ISNULL(d.agg_code, -1) = src.agg_code
+              AND ISNULL(d.adr, N'') = src.adr
+              AND ISNULL(d.lat, -999) = ISNULL(src.lat, -999)
+              AND ISNULL(d.long_, -999) = ISNULL(src.long_, -999)
         )
     """, annee)
     d_loc = cur.rowcount
@@ -342,23 +346,23 @@ def charger_dwh(cur, annee: int):
     cur.execute("""
         WITH Candidats AS (
             SELECT DISTINCT
-                lum AS lum_code,
+                ISNULL(lum, -1) AS lum_code,
                 CAST(CASE lum WHEN 1 THEN N'Plein jour' WHEN 2 THEN N'Crépuscule ou aube'
                               WHEN 3 THEN N'Nuit sans éclairage' WHEN 4 THEN N'Nuit avec éclairage éteint'
                               WHEN 5 THEN N'Nuit avec éclairage allumé' ELSE N'Non renseigné' END AS NVARCHAR(50)) AS lum_libelle,
-                atm AS atm_code,
+                ISNULL(atm, -1) AS atm_code,
                 CAST(CASE atm WHEN 1 THEN N'Normale' WHEN 2 THEN N'Pluie légère' WHEN 3 THEN N'Pluie forte'
                               WHEN 4 THEN N'Neige - grêle' WHEN 5 THEN N'Brouillard - fumée'
                               WHEN 6 THEN N'Vent fort - tempête' WHEN 7 THEN N'Temps éblouissant'
                               WHEN 8 THEN N'Temps couvert' WHEN 9 THEN N'Autre'
                               ELSE N'Non renseigné' END AS NVARCHAR(50)) AS atm_libelle,
-                col AS col_code,
+                ISNULL(col, -1) AS col_code,
                 CAST(CASE col WHEN 1 THEN N'Deux véhicules - frontale' WHEN 2 THEN N'Deux véhicules - arrière'
                               WHEN 3 THEN N'Deux véhicules - côté' WHEN 4 THEN N'Trois véhicules et plus - en chaîne'
                               WHEN 5 THEN N'Trois véhicules et plus - collisions multiples'
                               WHEN 6 THEN N'Autre collision' WHEN 7 THEN N'Sans collision'
                               ELSE N'Non renseigné' END AS NVARCHAR(100)) AS col_libelle,
-                inter AS inter_code,
+                ISNULL(inter, -1) AS inter_code,
                 CAST(CASE inter WHEN 1 THEN N'Hors intersection' WHEN 2 THEN N'Intersection en X'
                                 WHEN 3 THEN N'Intersection en T' WHEN 4 THEN N'Intersection en Y'
                                 WHEN 5 THEN N'Intersection à plus de 4 branches'
@@ -376,10 +380,10 @@ def charger_dwh(cur, annee: int):
         WHERE NOT EXISTS (
             SELECT 1 FROM BAAC_DWH.dbo.DIM_CONDITIONS d
             WHERE d.tk_conditions > 0
-              AND ISNULL(d.lum_code, -999) = ISNULL(src.lum_code, -999)
-              AND ISNULL(d.atm_code, -999) = ISNULL(src.atm_code, -999)
-              AND ISNULL(d.col_code, -999) = ISNULL(src.col_code, -999)
-              AND ISNULL(d.inter_code, -999) = ISNULL(src.inter_code, -999)
+              AND ISNULL(d.lum_code, -1) = src.lum_code
+              AND ISNULL(d.atm_code, -1) = src.atm_code
+              AND ISNULL(d.col_code, -1) = src.col_code
+              AND ISNULL(d.inter_code, -1) = src.inter_code
         )
     """, annee)
     d_cond = cur.rowcount
@@ -387,27 +391,32 @@ def charger_dwh(cur, annee: int):
     cur.execute("""
         WITH Candidats AS (
             SELECT DISTINCT
-                catr AS catr_code,
+                ISNULL(catr, -1) AS catr_code,
                 CAST(CASE catr WHEN 1 THEN N'Autoroute' WHEN 2 THEN N'Route nationale'
                                WHEN 3 THEN N'Route départementale' WHEN 4 THEN N'Voie communale'
                                WHEN 5 THEN N'Hors réseau public' WHEN 6 THEN N'Parc de stationnement'
                                WHEN 7 THEN N'Routes de métropole urbaine' WHEN 9 THEN N'Autre'
                                ELSE N'Non renseigné' END AS NVARCHAR(50)) AS catr_libelle,
-                circ AS circ_code,
+                ISNULL(circ, -1) AS circ_code,
                 CAST(CASE circ WHEN 1 THEN N'À sens unique' WHEN 2 THEN N'Bidirectionnelle'
                                WHEN 3 THEN N'À chaussées séparées' WHEN 4 THEN N'Voies d''affectation variable'
                                ELSE N'Non renseigné' END AS NVARCHAR(50)) AS circ_libelle,
-                nbv, vosp AS vosp_code, prof AS prof_code, plan_ AS plan_code,
-                surf AS surf_code,
+                ISNULL(nbv, -1) AS nbv,
+                ISNULL(vosp, -1) AS vosp_code,
+                ISNULL(prof, -1) AS prof_code,
+                ISNULL(plan_, -1) AS plan_code,
+                ISNULL(surf, -1) AS surf_code,
                 CAST(CASE surf WHEN 1 THEN N'Normale' WHEN 2 THEN N'Mouillée' WHEN 3 THEN N'Flaques'
                                WHEN 4 THEN N'Inondée' WHEN 5 THEN N'Enneigée' WHEN 6 THEN N'Boue'
                                WHEN 7 THEN N'Verglacée' WHEN 8 THEN N'Corps gras - huile'
                                WHEN 9 THEN N'Autre' ELSE N'Non renseigné' END AS NVARCHAR(50)) AS surf_libelle,
-                infra AS infra_code, situ AS situ_code, vma,
+                ISNULL(infra, -1) AS infra_code,
+                ISNULL(situ, -1) AS situ_code,
+                ISNULL(vma, -1) AS vma,
                 CAST(CASE WHEN vma IS NULL OR vma <= 0 THEN N'Non renseigné'
                           WHEN vma <= 30  THEN N'<= 30 km/h (Zone apaisée)'
                           WHEN vma <= 50  THEN N'50 km/h (Ville)'
-                          WHEN vma <= 80  THEN N'80 km/h (Secondaire)'
+                          WHEN vma <= 80  THEN N'60-80 km/h (Secondaire)'
                           WHEN vma <= 110 THEN N'90-110 km/h (Voie rapide)'
                           WHEN vma <= 130 THEN N'120-130 km/h (Autoroute)'
                           ELSE N'Non renseigné' END AS NVARCHAR(30)) AS tranche_vitesse
@@ -424,16 +433,16 @@ def charger_dwh(cur, annee: int):
         WHERE NOT EXISTS (
             SELECT 1 FROM BAAC_DWH.dbo.DIM_LIEU_ROUTE d
             WHERE d.tk_lieu_route > 0
-              AND ISNULL(d.catr_code, -999) = ISNULL(src.catr_code, -999)
-              AND ISNULL(d.circ_code, -999) = ISNULL(src.circ_code, -999)
-              AND ISNULL(d.nbv, -1) = ISNULL(src.nbv, -1)
-              AND ISNULL(d.vosp_code, -999) = ISNULL(src.vosp_code, -999)
-              AND ISNULL(d.prof_code, -999) = ISNULL(src.prof_code, -999)
-              AND ISNULL(d.plan_code, -999) = ISNULL(src.plan_code, -999)
-              AND ISNULL(d.surf_code, -999) = ISNULL(src.surf_code, -999)
-              AND ISNULL(d.infra_code, -999) = ISNULL(src.infra_code, -999)
-              AND ISNULL(d.situ_code, -999) = ISNULL(src.situ_code, -999)
-              AND ISNULL(d.vma, -1) = ISNULL(src.vma, -1)
+              AND ISNULL(d.catr_code, -1) = src.catr_code
+              AND ISNULL(d.circ_code, -1) = src.circ_code
+              AND ISNULL(d.nbv, -1) = src.nbv
+              AND ISNULL(d.vosp_code, -1) = src.vosp_code
+              AND ISNULL(d.prof_code, -1) = src.prof_code
+              AND ISNULL(d.plan_code, -1) = src.plan_code
+              AND ISNULL(d.surf_code, -1) = src.surf_code
+              AND ISNULL(d.infra_code, -1) = src.infra_code
+              AND ISNULL(d.situ_code, -1) = src.situ_code
+              AND ISNULL(d.vma, -1) = src.vma
         )
     """, annee)
     d_route = cur.rowcount
@@ -441,7 +450,7 @@ def charger_dwh(cur, annee: int):
     cur.execute("""
         WITH Candidats AS (
             SELECT DISTINCT
-                catv AS catv_code,
+                ISNULL(catv, -1) AS catv_code,
                 CAST(CASE WHEN catv = 7                   THEN N'Voiture particulière'
                           WHEN catv = 1                   THEN N'Vélo'
                           WHEN catv = 80                  THEN N'VAE (Vélo électrique)'
@@ -460,7 +469,10 @@ def charger_dwh(cur, annee: int):
                           WHEN catv = 20                  THEN N'Engin spécial'
                           WHEN catv IN (-1, 0) OR catv IS NULL THEN N'Non renseigné'
                           ELSE N'Autre véhicule' END AS NVARCHAR(100)) AS catv_libelle,
-                senc AS senc_code, obs AS obs_code, obsm AS obsm_code, choc AS choc_code,
+                ISNULL(senc, -1) AS senc_code,
+                ISNULL(obs, -1)  AS obs_code,
+                ISNULL(obsm, -1) AS obsm_code,
+                ISNULL(choc, -1) AS choc_code,
                 CAST(CASE choc WHEN 0 THEN N'Aucun'
                                WHEN 1 THEN N'Avant'
                                WHEN 2 THEN N'Avant droit'
@@ -472,7 +484,8 @@ def charger_dwh(cur, annee: int):
                                WHEN 8 THEN N'Côté gauche'
                                WHEN 9 THEN N'Chocs multiples (tonneaux)'
                                ELSE N'Non renseigné' END AS NVARCHAR(50)) AS choc_libelle,
-                manv AS manv_code, motor AS motor_code,
+                ISNULL(manv, -1)  AS manv_code,
+                ISNULL(motor, -1) AS motor_code,
                 CAST(CASE motor WHEN 0 THEN N'Inconnue'
                                 WHEN 1 THEN N'Hydrocarbures'
                                 WHEN 2 THEN N'Hybride électrique'
@@ -494,13 +507,13 @@ def charger_dwh(cur, annee: int):
         WHERE NOT EXISTS (
             SELECT 1 FROM BAAC_DWH.dbo.DIM_VEHICULE d
             WHERE d.tk_vehicule > 0
-              AND ISNULL(d.catv_code, -999) = ISNULL(src.catv_code, -999)
-              AND ISNULL(d.senc_code, -999) = ISNULL(src.senc_code, -999)
-              AND ISNULL(d.obs_code, -999) = ISNULL(src.obs_code, -999)
-              AND ISNULL(d.obsm_code, -999) = ISNULL(src.obsm_code, -999)
-              AND ISNULL(d.choc_code, -999) = ISNULL(src.choc_code, -999)
-              AND ISNULL(d.manv_code, -999) = ISNULL(src.manv_code, -999)
-              AND ISNULL(d.motor_code, -999) = ISNULL(src.motor_code, -999)
+              AND ISNULL(d.catv_code, -1) = src.catv_code
+              AND ISNULL(d.senc_code, -1) = src.senc_code
+              AND ISNULL(d.obs_code, -1) = src.obs_code
+              AND ISNULL(d.obsm_code, -1) = src.obsm_code
+              AND ISNULL(d.choc_code, -1) = src.choc_code
+              AND ISNULL(d.manv_code, -1) = src.manv_code
+              AND ISNULL(d.motor_code, -1) = src.motor_code
         )
     """, annee)
     d_veh = cur.rowcount
@@ -508,24 +521,27 @@ def charger_dwh(cur, annee: int):
     cur.execute("""
         WITH Candidats AS (
             SELECT DISTINCT
-                catu AS catu_code,
+                ISNULL(catu, -1) AS catu_code,
                 CAST(CASE catu WHEN 1 THEN N'Conducteur' WHEN 2 THEN N'Passager' WHEN 3 THEN N'Piéton'
                                ELSE N'Non renseigné' END AS NVARCHAR(50)) AS catu_libelle,
-                sexe AS sexe_code,
+                ISNULL(sexe, -1) AS sexe_code,
                 CAST(CASE sexe WHEN 1 THEN N'Masculin' WHEN 2 THEN N'Féminin'
                                ELSE N'Non renseigné' END AS NVARCHAR(20)) AS sexe_libelle,
-                an_nais, age_usager,
+                ISNULL(an_nais, -1)    AS an_nais,
+                ISNULL(age_usager, -1) AS age_usager,
                 CAST(CASE WHEN age_usager IS NULL OR age_usager < 0 THEN N'Inconnu'
                           WHEN age_usager < 18 THEN N'0-17 ans'
                           WHEN age_usager < 25 THEN N'18-24 ans'
                           WHEN age_usager < 65 THEN N'25-64 ans'
                           ELSE N'65 ans et plus' END AS NVARCHAR(30)) AS tranche_age,
-                trajet AS trajet_code,
+                ISNULL(trajet, -1) AS trajet_code,
                 CAST(CASE trajet WHEN 1 THEN N'Domicile - travail' WHEN 2 THEN N'Domicile - école'
                                  WHEN 3 THEN N'Courses - achats' WHEN 4 THEN N'Utilisation professionnelle'
                                  WHEN 5 THEN N'Promenade - loisirs' WHEN 9 THEN N'Autre'
                                  ELSE N'Non renseigné' END AS NVARCHAR(50)) AS trajet_libelle,
-                secu1, secu2, secu3
+                ISNULL(secu1, -1) AS secu1,
+                ISNULL(secu2, -1) AS secu2,
+                ISNULL(secu3, -1) AS secu3
             FROM BAAC_ODS.dbo.ODS_USAGERS
             WHERE annee_source = ?
         )
@@ -539,14 +555,14 @@ def charger_dwh(cur, annee: int):
         WHERE NOT EXISTS (
             SELECT 1 FROM BAAC_DWH.dbo.DIM_PROFIL_USAGER d
             WHERE d.tk_profil_usager > 0
-              AND ISNULL(d.catu_code, -999) = ISNULL(src.catu_code, -999)
-              AND ISNULL(d.sexe_code, -999) = ISNULL(src.sexe_code, -999)
-              AND ISNULL(d.an_nais, -999) = ISNULL(src.an_nais, -999)
-              AND ISNULL(d.age_usager, -999) = ISNULL(src.age_usager, -999)
-              AND ISNULL(d.trajet_code, -999) = ISNULL(src.trajet_code, -999)
-              AND ISNULL(d.secu1, -999) = ISNULL(src.secu1, -999)
-              AND ISNULL(d.secu2, -999) = ISNULL(src.secu2, -999)
-              AND ISNULL(d.secu3, -999) = ISNULL(src.secu3, -999)
+              AND ISNULL(d.catu_code, -1) = src.catu_code
+              AND ISNULL(d.sexe_code, -1) = src.sexe_code
+              AND ISNULL(d.an_nais, -1) = src.an_nais
+              AND ISNULL(d.age_usager, -1) = src.age_usager
+              AND ISNULL(d.trajet_code, -1) = src.trajet_code
+              AND ISNULL(d.secu1, -1) = src.secu1
+              AND ISNULL(d.secu2, -1) = src.secu2
+              AND ISNULL(d.secu3, -1) = src.secu3
         )
     """, annee)
     d_usag = cur.rowcount
@@ -639,13 +655,13 @@ def charger_dwh(cur, annee: int):
         ),
         DimLoc AS (
             SELECT MIN(tk_localisation) AS tk_localisation,
-                   ISNULL(dep, '') AS dep, ISNULL(code_commune, '') AS code_commune,
-                   ISNULL(agg_code, -1) AS agg_code, ISNULL(adr, '') AS adr,
-                   ISNULL(lat, 0) AS lat, ISNULL(long_, 0) AS long_
+                   ISNULL(dep, N'') AS dep, ISNULL(code_commune, N'') AS code_commune,
+                   ISNULL(agg_code, -1) AS agg_code, ISNULL(adr, N'') AS adr,
+                   ISNULL(lat, -999) AS lat, ISNULL(long_, -999) AS long_
             FROM BAAC_DWH.dbo.DIM_LOCALISATION
             WHERE tk_localisation > 0
-            GROUP BY ISNULL(dep, ''), ISNULL(code_commune, ''), ISNULL(agg_code, -1),
-                     ISNULL(adr, ''), ISNULL(lat, 0), ISNULL(long_, 0)
+            GROUP BY ISNULL(dep, N''), ISNULL(code_commune, N''), ISNULL(agg_code, -1),
+                     ISNULL(adr, N''), ISNULL(lat, -999), ISNULL(long_, -999)
         ),
         DimCond AS (
             SELECT MIN(tk_conditions) AS tk_conditions,
@@ -671,9 +687,9 @@ def charger_dwh(cur, annee: int):
                ON dt.annee = c.an AND dt.mois = c.mois AND dt.jour = c.jour
               AND dt.heure = ISNULL(c.heure, -1) AND dt.minute_acc = ISNULL(c.minute_acc, -1)
         LEFT JOIN DimLoc dl
-               ON dl.dep = ISNULL(c.dep, '') AND dl.code_commune = ISNULL(c.com, '')
-              AND dl.agg_code = ISNULL(c.agg, -1) AND dl.adr = ISNULL(c.adr, '')
-              AND dl.lat = ISNULL(c.lat, 0) AND dl.long_ = ISNULL(c.long_, 0)
+               ON dl.dep = ISNULL(c.dep, N'') AND dl.code_commune = ISNULL(c.com, N'')
+              AND dl.agg_code = ISNULL(c.agg, -1) AND dl.adr = ISNULL(c.adr, N'')
+              AND dl.lat = ISNULL(c.lat, -999) AND dl.long_ = ISNULL(c.long_, -999)
         LEFT JOIN DimCond dc
                ON dc.lum_code = ISNULL(c.lum, -1) AND dc.atm_code = ISNULL(c.atm, -1)
               AND dc.col_code = ISNULL(c.col, -1) AND dc.inter_code = ISNULL(c.inter, -1)

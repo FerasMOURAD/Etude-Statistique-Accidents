@@ -1,31 +1,9 @@
-﻿<?xml version="1.0"?>
-<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
-  DTS:refId="Package"
-  DTS:CreationDate="11/8/2026 10:45:49 AM"
-  DTS:CreationName="Microsoft.Package"
-  DTS:CreatorComputerName="LAPTOP-80C6VBPV"
-  DTS:CreatorName="LAPTOP-80C6VBPV\togni"
-  DTS:DTSID="{77F1A687-D297-4B11-93D0-41F68B8A936D}"
-  DTS:ExecutableType="Microsoft.Package"
-  DTS:LastModifiedProductVersion="17.0.1010.2"
-  DTS:LocaleID="1036"
-  DTS:ObjectName="Package1"
-  DTS:PackageType="5"
-  DTS:VersionBuild="3"
-  DTS:VersionGUID="{06D66304-86AC-4493-B18C-B1E87FE09BB8}">
-  <DTS:Property
-    DTS:Name="PackageFormatVersion">8</DTS:Property>
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts" DTS:refId="Package" DTS:CreationDate="11/8/2026 10:45:49 AM" DTS:CreationName="Microsoft.Package" DTS:CreatorComputerName="LAPTOP-80C6VBPV" DTS:CreatorName="LAPTOP-80C6VBPV\togni" DTS:DTSID="{77F1A687-D297-4B11-93D0-41F68B8A936D}" DTS:ExecutableType="Microsoft.Package" DTS:LastModifiedProductVersion="17.0.1010.2" DTS:LocaleID="1036" DTS:ObjectName="MASTER_PIPELINE" DTS:PackageType="5" DTS:VersionBuild="3" DTS:VersionGUID="{06D66304-86AC-4493-B18C-B1E87FE09BB8}">
+  <DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
   <DTS:Variables />
   <DTS:Executables>
-    <DTS:Executable
-      DTS:refId="Package\Exécuter LOAD_DWH"
-      DTS:CreationName="Microsoft.ExecutePackageTask"
-      DTS:Description="Tâche d'exécution de package"
-      DTS:DTSID="{3A3A67C3-901C-4F35-A1D1-B23D530F0228}"
-      DTS:ExecutableType="Microsoft.ExecutePackageTask"
-      DTS:LocaleID="-1"
-      DTS:ObjectName="Exécuter LOAD_DWH"
-      DTS:TaskContact="Microsoft Corporation; Microsoft SQL Server; Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+    <DTS:Executable DTS:refId="Package\Exécuter LOAD_DWH" DTS:CreationName="Microsoft.ExecutePackageTask" DTS:Description="Tâche d'exécution de package" DTS:DTSID="{3A3A67C3-901C-4F35-A1D1-B23D530F0228}" DTS:ExecutableType="Microsoft.ExecutePackageTask" DTS:LocaleID="-1" DTS:ObjectName="Exécuter LOAD_DWH" DTS:TaskContact="Microsoft Corporation; Microsoft SQL Server; Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
       <DTS:Variables />
       <DTS:ObjectData>
         <ExecutePackageTask>
@@ -34,15 +12,7 @@
         </ExecutePackageTask>
       </DTS:ObjectData>
     </DTS:Executable>
-    <DTS:Executable
-      DTS:refId="Package\Exécuter ODS_BAAC"
-      DTS:CreationName="Microsoft.ExecutePackageTask"
-      DTS:Description="Tâche d'exécution de package"
-      DTS:DTSID="{4E89C12A-6A50-4693-9F74-93EAA5596F03}"
-      DTS:ExecutableType="Microsoft.ExecutePackageTask"
-      DTS:LocaleID="-1"
-      DTS:ObjectName="Exécuter ODS_BAAC"
-      DTS:TaskContact="Microsoft Corporation; Microsoft SQL Server; Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+    <DTS:Executable DTS:refId="Package\Exécuter ODS_BAAC" DTS:CreationName="Microsoft.ExecutePackageTask" DTS:Description="Tâche d'exécution de package" DTS:DTSID="{4E89C12A-6A50-4693-9F74-93EAA5596F03}" DTS:ExecutableType="Microsoft.ExecutePackageTask" DTS:LocaleID="-1" DTS:ObjectName="Exécuter ODS_BAAC" DTS:TaskContact="Microsoft Corporation; Microsoft SQL Server; Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
       <DTS:Variables />
       <DTS:ObjectData>
         <ExecutePackageTask>
@@ -53,14 +23,7 @@
     </DTS:Executable>
   </DTS:Executables>
   <DTS:PrecedenceConstraints>
-    <DTS:PrecedenceConstraint
-      DTS:refId="Package.PrecedenceConstraints[Contrainte]"
-      DTS:CreationName=""
-      DTS:DTSID="{E4FF8EE0-4A72-44DC-9CB1-F47FE069995F}"
-      DTS:From="Package\Exécuter ODS_BAAC"
-      DTS:LogicalAnd="True"
-      DTS:ObjectName="Contrainte"
-      DTS:To="Package\Exécuter LOAD_DWH" />
+    <DTS:PrecedenceConstraint DTS:refId="Package.PrecedenceConstraints[Contrainte]" DTS:CreationName="" DTS:DTSID="{E4FF8EE0-4A72-44DC-9CB1-F47FE069995F}" DTS:From="Package\Exécuter ODS_BAAC" DTS:LogicalAnd="True" DTS:ObjectName="Contrainte" DTS:To="Package\Exécuter LOAD_DWH" />
   </DTS:PrecedenceConstraints>
   <DTS:DesignTimeProperties><![CDATA[<?xml version="1.0"?>
 <!--Cette section CDATA contient des informations sur la disposition du package. Elle comprend des informations telles que les coordonnées (x,y), la largeur et la hauteur.-->

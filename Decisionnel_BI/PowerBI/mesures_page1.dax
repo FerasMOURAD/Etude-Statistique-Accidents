@@ -115,32 +115,50 @@ Var Taux Letalite pts = [Taux Letalite] - [Taux Letalite N-1]
 
 // ---------------------------------------------------------------------
 // 4. LIBELLES POUR LES CARTES KPI (sous-titre "vs N-1")
+//    Distingue l'absence de selection d'annee vs l'absence de N-1 (ex. 2021).
 // ---------------------------------------------------------------------
 
 Libelle Var Accidents =
-IF (
-    ISBLANK ( [Var Accidents %] ), "n.d. (selectionner une annee)",
+SWITCH (
+    TRUE (),
+    NOT HASONEVALUE ( DIM_TEMPS[annee] ), "n.d. (selectionner une annee)",
+    ISBLANK ( [Var Accidents %] ),        "n.d. (pas de N-1)",
     FORMAT ( [Var Accidents %], "+0.0%;-0.0%" ) & " vs " & ( VALUES ( DIM_TEMPS[annee] ) - 1 )
 )
 
 Libelle Var Tues =
-IF (
-    ISBLANK ( [Var Tues %] ), "n.d. (selectionner une annee)",
+SWITCH (
+    TRUE (),
+    NOT HASONEVALUE ( DIM_TEMPS[annee] ), "n.d. (selectionner une annee)",
+    ISBLANK ( [Var Tues %] ),             "n.d. (pas de N-1)",
     FORMAT ( [Var Tues %], "+0.0%;-0.0%" ) & " vs " & ( VALUES ( DIM_TEMPS[annee] ) - 1 )
 )
 
 Libelle Var Victimes =
-IF (
-    ISBLANK ( [Var Victimes %] ), "n.d. (selectionner une annee)",
+SWITCH (
+    TRUE (),
+    NOT HASONEVALUE ( DIM_TEMPS[annee] ), "n.d. (selectionner une annee)",
+    ISBLANK ( [Var Victimes %] ),         "n.d. (pas de N-1)",
     FORMAT ( [Var Victimes %], "+0.0%;-0.0%" ) & " vs " & ( VALUES ( DIM_TEMPS[annee] ) - 1 )
 )
 
 Libelle Var Letalite =
-IF (
-    ISBLANK ( [Var Taux Letalite pts] ), "n.d. (selectionner une annee)",
+SWITCH (
+    TRUE (),
+    NOT HASONEVALUE ( DIM_TEMPS[annee] ), "n.d. (selectionner une annee)",
+    ISBLANK ( [Var Taux Letalite pts] ),  "n.d. (pas de N-1)",
     FORMAT ( [Var Taux Letalite pts], "+0.00;-0.00" ) & " pt vs " & ( VALUES ( DIM_TEMPS[annee] ) - 1 )
 )
 
-// Couleur conditionnelle des variations : une hausse de tues/accidents est "mauvaise" -> rouge
+// Couleur conditionnelle par indicateur : hausse = rouge, baisse = vert, n.d. = gris
 Couleur Variation =
 SWITCH ( TRUE (), [Var Tues %] > 0, "#DC2626", [Var Tues %] < 0, "#16A34A", "#64748B" )
+
+Couleur Variation Accidents =
+SWITCH ( TRUE (), [Var Accidents %] > 0, "#DC2626", [Var Accidents %] < 0, "#16A34A", "#64748B" )
+
+Couleur Variation Victimes =
+SWITCH ( TRUE (), [Var Victimes %] > 0, "#DC2626", [Var Victimes %] < 0, "#16A34A", "#64748B" )
+
+Couleur Variation Letalite =
+SWITCH ( TRUE (), [Var Taux Letalite pts] > 0, "#DC2626", [Var Taux Letalite pts] < 0, "#16A34A", "#64748B" )
