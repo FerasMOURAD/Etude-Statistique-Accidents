@@ -124,10 +124,15 @@ def charger_csv(chemin_fichier):
 
 
 def resoudre_chemin_csv(prefixe, annee):
-    """Retourne le chemin local du CSV (y compris le nommage legacy *_excel.csv de 2024)."""
+    """Retourne le chemin local du CSV (y compris variantes ONISR carcteristiques/caract/*_excel.csv)."""
     candidats = [f"{prefixe}-{annee}.csv"]
     if prefixe == "caracteristiques":
-        candidats.extend([f"caract-{annee}_excel.csv", f"caracteristiques-{annee}_excel.csv"])
+        candidats.extend([
+            f"carcteristiques-{annee}.csv",
+            f"caract-{annee}.csv",
+            f"caract-{annee}_excel.csv",
+            f"caracteristiques-{annee}_excel.csv",
+        ])
     else:
         candidats.append(f"{prefixe}-{annee}_excel.csv")
 

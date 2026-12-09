@@ -1333,8 +1333,8 @@ FROM ODS_VEHICULES;</property>
             </component>
             <component refId="Package\Charger FAIT_ACCIDENT\Recherche dans DIM_LOCALISATION" componentClassID="Microsoft.Lookup" contactInfo="Recherche;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; Tous droits réservés; http://www.microsoft.com/sql/support;6" description="Joint des colonnes supplémentaires au flux de données en recherchant des valeurs dans une table. Par exemple, joignez la colonne 'id employé' à la table des employés afin d'obtenir la 'date d'embauche' et le 'nom de l'employé'. Nous recommandons cette transformation lorsque la table de recherche peut être stockée en mémoire." name="Recherche dans DIM_LOCALISATION" usesDispositions="true" version="6">
               <properties>
-                <property dataType="System.String" description="Spécifie l'instruction SQL qui génère la table de correspondance." expressionType="Notify" name="SqlCommand" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">SELECT tk_localisation, ISNULL(dep, N'') AS dep, ISNULL(code_commune, N'') AS code_commune, ISNULL(agg_code, -1) AS agg_code, ISNULL(adr, N'') AS adr, ISNULL(lat, -999) AS lat, ISNULL(long_, -999) AS long_ FROM [dbo].[DIM_LOCALISATION]</property>
-                <property dataType="System.String" description="Spécifie une instruction SQL qui utilise des paramètres pour générer la table de correspondance." expressionType="Notify" name="SqlCommandParam" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">select * from (SELECT tk_localisation, ISNULL(dep, N'') AS dep, ISNULL(code_commune, N'') AS code_commune, ISNULL(agg_code, -1) AS agg_code, ISNULL(adr, N'') AS adr, ISNULL(lat, -999) AS lat, ISNULL(long_, -999) AS long_ FROM [dbo].[DIM_LOCALISATION]) [refTable] where [refTable].[dep] = ? and [refTable].[code_commune] = ? and [refTable].[agg_code] = ? and [refTable].[adr] = ? and [refTable].[lat] = ? and [refTable].[long_] = ?</property>
+                <property dataType="System.String" description="Spécifie l'instruction SQL qui génère la table de correspondance." expressionType="Notify" name="SqlCommand" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">SELECT tk_localisation, UPPER(LTRIM(RTRIM(ISNULL(dep, N'')))) AS dep, UPPER(LTRIM(RTRIM(ISNULL(code_commune, N'')))) AS code_commune, ISNULL(agg_code, -1) AS agg_code, UPPER(LTRIM(RTRIM(ISNULL(adr, N'')))) AS adr, ISNULL(lat, -999) AS lat, ISNULL(long_, -999) AS long_ FROM [dbo].[DIM_LOCALISATION]</property>
+                <property dataType="System.String" description="Spécifie une instruction SQL qui utilise des paramètres pour générer la table de correspondance." expressionType="Notify" name="SqlCommandParam" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">select * from (SELECT tk_localisation, UPPER(LTRIM(RTRIM(ISNULL(dep, N'')))) AS dep, UPPER(LTRIM(RTRIM(ISNULL(code_commune, N'')))) AS code_commune, ISNULL(agg_code, -1) AS agg_code, UPPER(LTRIM(RTRIM(ISNULL(adr, N'')))) AS adr, ISNULL(lat, -999) AS lat, ISNULL(long_, -999) AS long_ FROM [dbo].[DIM_LOCALISATION]) [refTable] where [refTable].[dep] = ? and [refTable].[code_commune] = ? and [refTable].[agg_code] = ? and [refTable].[adr] = ? and [refTable].[lat] = ? and [refTable].[long_] = ?</property>
                 <property dataType="System.Int32" description="Spécifie le type de connexion utilisé pour accéder au dataset de référence." name="ConnectionType" typeConverter="LookupConnectionType">0</property>
                 <property dataType="System.Int32" description="Spécifie le type de cache de la table de correspondance." name="CacheType" typeConverter="CacheType">0</property>
                 <property dataType="System.Int32" description="Spécifie comment la transformation de recherche gère les lignes sans entrées correspondantes dans le jeu de données de référence." name="NoMatchBehavior" typeConverter="LookupNoMatchBehavior">0</property>
@@ -1533,10 +1533,10 @@ SELECT
     ISNULL(c.minute_acc, -1) AS minute_acc,
 
     -- Localisation
-    ISNULL(c.dep, N'') AS dep,
-    ISNULL(c.com, '') AS code_commune,
+    UPPER(LTRIM(RTRIM(ISNULL(c.dep, N'')))) AS dep,
+    UPPER(LTRIM(RTRIM(ISNULL(c.com, N'')))) AS code_commune,
     ISNULL(c.agg, -1) AS agg_code,
-    ISNULL(c.adr, '') AS adr,
+    UPPER(LTRIM(RTRIM(ISNULL(c.adr, N'')))) AS adr,
     ISNULL(c.lat, -999) AS lat,
     ISNULL(c.long_, -999) AS long_,
 
@@ -2135,8 +2135,8 @@ LEFT JOIN Aggr_Usagers u ON c.Num_Acc = u.Num_Acc;</property>
             </component>
             <component refId="Package\Charger FAIT_VICTIME\Recherche DIM_LOCALISATION" componentClassID="Microsoft.Lookup" contactInfo="Recherche;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; Tous droits réservés; http://www.microsoft.com/sql/support;6" description="Joint des colonnes supplémentaires au flux de données en recherchant des valeurs dans une table. Par exemple, joignez la colonne 'id employé' à la table des employés afin d'obtenir la 'date d'embauche' et le 'nom de l'employé'. Nous recommandons cette transformation lorsque la table de recherche peut être stockée en mémoire." name="Recherche DIM_LOCALISATION" usesDispositions="true" version="6">
               <properties>
-                <property dataType="System.String" description="Spécifie l'instruction SQL qui génère la table de correspondance." expressionType="Notify" name="SqlCommand" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">SELECT tk_localisation, ISNULL(dep, N'') AS dep, ISNULL(code_commune, N'') AS code_commune, ISNULL(agg_code, -1) AS agg_code, ISNULL(adr, N'') AS adr, ISNULL(lat, -999) AS lat, ISNULL(long_, -999) AS long_ FROM [dbo].[DIM_LOCALISATION]</property>
-                <property dataType="System.String" description="Spécifie une instruction SQL qui utilise des paramètres pour générer la table de correspondance." expressionType="Notify" name="SqlCommandParam" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">select * from (SELECT tk_localisation, ISNULL(dep, N'') AS dep, ISNULL(code_commune, N'') AS code_commune, ISNULL(agg_code, -1) AS agg_code, ISNULL(adr, N'') AS adr, ISNULL(lat, -999) AS lat, ISNULL(long_, -999) AS long_ FROM [dbo].[DIM_LOCALISATION]) [refTable] where [refTable].[dep] = ? and [refTable].[code_commune] = ? and [refTable].[agg_code] = ? and [refTable].[adr] = ? and [refTable].[lat] = ? and [refTable].[long_] = ?</property>
+                <property dataType="System.String" description="Spécifie l'instruction SQL qui génère la table de correspondance." expressionType="Notify" name="SqlCommand" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">SELECT tk_localisation, UPPER(LTRIM(RTRIM(ISNULL(dep, N'')))) AS dep, UPPER(LTRIM(RTRIM(ISNULL(code_commune, N'')))) AS code_commune, ISNULL(agg_code, -1) AS agg_code, UPPER(LTRIM(RTRIM(ISNULL(adr, N'')))) AS adr, ISNULL(lat, -999) AS lat, ISNULL(long_, -999) AS long_ FROM [dbo].[DIM_LOCALISATION]</property>
+                <property dataType="System.String" description="Spécifie une instruction SQL qui utilise des paramètres pour générer la table de correspondance." expressionType="Notify" name="SqlCommandParam" UITypeEditor="Microsoft.DataTransformationServices.Controls.ModalMultilineStringEditor">select * from (SELECT tk_localisation, UPPER(LTRIM(RTRIM(ISNULL(dep, N'')))) AS dep, UPPER(LTRIM(RTRIM(ISNULL(code_commune, N'')))) AS code_commune, ISNULL(agg_code, -1) AS agg_code, UPPER(LTRIM(RTRIM(ISNULL(adr, N'')))) AS adr, ISNULL(lat, -999) AS lat, ISNULL(long_, -999) AS long_ FROM [dbo].[DIM_LOCALISATION]) [refTable] where [refTable].[dep] = ? and [refTable].[code_commune] = ? and [refTable].[agg_code] = ? and [refTable].[adr] = ? and [refTable].[lat] = ? and [refTable].[long_] = ?</property>
                 <property dataType="System.Int32" description="Spécifie le type de connexion utilisé pour accéder au dataset de référence." name="ConnectionType" typeConverter="LookupConnectionType">0</property>
                 <property dataType="System.Int32" description="Spécifie le type de cache de la table de correspondance." name="CacheType" typeConverter="CacheType">0</property>
                 <property dataType="System.Int32" description="Spécifie comment la transformation de recherche gère les lignes sans entrées correspondantes dans le jeu de données de référence." name="NoMatchBehavior" typeConverter="LookupNoMatchBehavior">0</property>
@@ -2506,10 +2506,10 @@ SELECT
     ISNULL(c.minute_acc, -1) AS minute_acc,
 
     -- Localisation
-    ISNULL(c.dep, N'') AS dep,
-    ISNULL(c.com, '') AS code_commune,
+    UPPER(LTRIM(RTRIM(ISNULL(c.dep, N'')))) AS dep,
+    UPPER(LTRIM(RTRIM(ISNULL(c.com, N'')))) AS code_commune,
     ISNULL(c.agg, -1) AS agg_code,
-    ISNULL(c.adr, '') AS adr,
+    UPPER(LTRIM(RTRIM(ISNULL(c.adr, N'')))) AS adr,
     ISNULL(c.lat, -999) AS lat,
     ISNULL(c.long_, -999) AS long_,
 
