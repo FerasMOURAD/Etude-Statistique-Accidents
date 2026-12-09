@@ -101,3 +101,17 @@ Etude-Statistique-Accidents/
 - **Librairies R :** `tidyverse` (`dplyr`, `ggplot2`, `tidyr`, `readr`), `lubridate`, `MASS`, `lmtest`, `sandwich`, `spdep`, `sf`
 - **Librairies Python :** `pandas`, `numpy`, `scikit-learn`, `xgboost`, `matplotlib`, `seaborn`
 - **Sources :** ONISR / data.gouv.fr (BAAC 2024) & INSEE
+
+---
+
+## Volet Ingénierie Décisionnelle, ETL & Power BI (Decisionnel_BI/)
+
+Le dossier [Decisionnel_BI/](Decisionnel_BI/) contient l'intégralité de la chaîne décisionnelle multi-années (**BAAC 2021–2025**) associée au projet :
+
+- **SQL/** : scripts T-SQL complets de création (BAAC_STAGING, BAAC_ODS, BAAC_DWH en constellation avec sentinelles -1 et table pont BRIDGE_ACCIDENT_LIEU), indexation, recette tripartite et audit qualité, ainsi que les scripts de rétroconception Looping (SQL/Modelisation/).
+- **ETL/** : solution Visual Studio / SSIS (ETL/BAAC_ETL/, 5 packages .dtsx complets et incrémentaux) et pipeline Python automatisé (ETL/Scripts/ : API data.gouv.fr → Staging → ODS → DWH + lanceur Windows).
+- **PowerBI/** : rapport interactif 5 pages (REPORTING_MOURAD_TOGNIFODE.pbix), mesures DAX, thème JSON et référentiel géographique (REF_DEPARTEMENTS.csv).
+- **Modele_decisionnel/** : fichier source Looping (modele_decisionel.loo), dictionnaire de données, MCD, MLD et MPD.
+- **Rapport/** : rapport final complet (RAPPORT_FINAL_MOURAD_TOGNIFODE.pdf), sources LaTeX (main.tex) et captures (igures/).
+
+Voir [Decisionnel_BI/README.md](Decisionnel_BI/README.md) pour le guide détaillé d'installation et d'exécution.

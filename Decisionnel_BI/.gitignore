@@ -1,0 +1,49 @@
+# =====================================================================
+# .gitignore — Plateforme Décisionnelle BAAC (SQL Server / SSIS / Python / BI)
+# =====================================================================
+
+# --- Données sources volumineuses (téléchargées automatiquement via API data.gouv.fr) ---
+Data/*.csv
+!Data/.gitkeep
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+
+# --- Visual Studio & SSIS (ETL/BAAC_ETL) ---
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+*.ispac
+*.vsidx
+BuildLog.xml
+
+# --- Sauvegardes automatiques Looping ---
+*.lo1
+
+# --- Journaux d'exécution ---
+pipeline_baac.log
+*.log
+
+# --- Fichiers auxiliaires LaTeX & archives d'export ---
+*.aux
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.out
+*.synctex.gz
+*.toc
+*.zip
+
+# --- Système / OS ---
+Thumbs.db
+desktop.ini
+.DS_Store

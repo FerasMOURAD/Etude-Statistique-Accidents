@@ -19,3 +19,21 @@ Rapport/synthese_tests.tex
 
 # Sauvegarde locale de l'ancien notebook
 Code_Python/DM.ipynb
+
+# --- Volet Décisionnel / ETL / SSIS / Power BI (Decisionnel_BI/) ---
+Decisionnel_BI/Data/*.csv
+!Decisionnel_BI/Data/.gitkeep
+__pycache__/
+*.py[cod]
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+*.ispac
+*.vsidx
+BuildLog.xml
+*.lo1
+*.zip
+pipeline_baac.log
+rejets_csv.log

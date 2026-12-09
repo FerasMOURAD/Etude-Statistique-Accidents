@@ -1,0 +1,103 @@
+// =====================================================================
+//  PAGES 4 & 5 - Vehicules, Nouvelles Mobilites & Facteurs Humains
+//  Modele : FAIT_VICTIME (grain = 1 usager implique)
+//  IMPORTANT (Constellation) : les dimensions DIM_VEHICULE, DIM_GRAVITE
+//  et DIM_PROFIL_USAGER ne filtrent QUE FAIT_VICTIME (pas FAIT_ACCIDENT).
+// =====================================================================
+
+
+// ---------------------------------------------------------------------
+// 1. COLONNE CALCULEE SUR DIM_VEHICULE (Nouvelle colonne, pas mesure)
+//    Alignee 100 % sur la nomenclature ONISR (corrige catv=34 > 125 cm3
+//    et gere le membre sentinelle tk_vehicule = -1 / catv_code = -999).
+// ---------------------------------------------------------------------
+
+Categorie Vehicule =
+SWITCH (
+    TRUE (),
+    ISBLANK ( DIM_VEHICULE[catv_code] ) || DIM_VEHICULE[catv_code] IN { -999, -1, 0 }, "Non renseigné",
+    DIM_VEHICULE[catv_code] = 7, "Voiture particulière",
+    DIM_VEHICULE[catv_code] = 1, "Vélo",
+    DIM_VEHICULE[catv_code] = 80, "VAE (Vélo électrique)",
+    DIM_VEHICULE[catv_code] = 50, "Trottinette / EDPM",
+    DIM_VEHICULE[catv_code] = 60, "EDP sans moteur",
+    DIM_VEHICULE[catv_code] IN { 2, 30 }, "Cyclo / Scooter <50",
+    DIM_VEHICULE[catv_code] IN { 31, 32 }, "Moto / Scooter 50-125",
+    DIM_VEHICULE[catv_code] IN { 33, 34 }, "Moto / Scooter > 125 cm³",
+    DIM_VEHICULE[catv_code] IN { 10, 13, 14, 15, 16, 17 }, "Utilitaire / Poids lourd",
+    DIM_VEHICULE[catv_code] IN { 37, 38 }, "Bus / Car",
+    "Autre véhicule"
+)
+
+
+// ---------------------------------------------------------------------
+// 2. MESURES DE BASE SUR FAIT_VICTIME (Nouvelle mesure dans Mesure)
+// ---------------------------------------------------------------------
+
+Usagers (Victime) = COUNTROWS ( FAIT_VICTIME )
+
+Tues (Victime) = SUM ( FAIT_VICTIME[est_tue] )
+
+Hospitalises (Victime) = SUM ( FAIT_VICTIME[est_hospitalise] )
+
+Victimes (Victime) =
+SUM ( FAIT_VICTIME[est_tue] )
+    + SUM ( FAIT_VICTIME[est_hospitalise] )
+    + SUM ( FAIT_VICTIME[est_blesse_leger] )
+
+// Format : Pourcentage (%), 2 decimales
+Letalite Usager % = DIVIDE ( [Tues (Victime)], [Usagers (Victime)] )
+
+// Format : Pourcentage (%), 1 decimale
+Taux Graves Usager % =
+DIVIDE ( [Tues (Victime)] + [Hospitalises (Victime)], [Usagers (Victime)] )
+
+
+// ---------------------------------------------------------------------
+// 3. COLONNES CALCULEES POUR LA PAGE 5 (sur DIM_PROFIL_USAGER)
+//    (A creer quand on passera a la Page 5)
+// ---------------------------------------------------------------------
+
+Equipement Secu =
+SWITCH (
+    DIM_PROFIL_USAGER[secu1],
+    0, "Aucun équipement",
+    1, "Ceinture",
+    2, "Casque",
+    3, "Dispositif enfant",
+    4, "Gilet réfléchissant",
+    5, "Airbag (2RM/3RM)",
+    6, "Gants",
+    7, "Gants + Airbag",
+    8, "Non déterminable",
+    9, "Autre équipement",
+    "Non renseigné"
+)
+
+Ordre Age Fine =
+SWITCH (
+    TRUE (),
+    ISBLANK ( DIM_PROFIL_USAGER[age_usager] ) || DIM_PROFIL_USAGER[age_usager] < 0, 9,
+    DIM_PROFIL_USAGER[age_usager] <= 17, 1,
+    DIM_PROFIL_USAGER[age_usager] <= 24, 2,
+    DIM_PROFIL_USAGER[age_usager] <= 34, 3,
+    DIM_PROFIL_USAGER[age_usager] <= 49, 4,
+    DIM_PROFIL_USAGER[age_usager] <= 64, 5,
+    DIM_PROFIL_USAGER[age_usager] <= 74, 6,
+    7
+)
+
+Tranche Age Fine =
+SWITCH (
+    DIM_PROFIL_USAGER[Ordre Age Fine],
+    1, "0-17 ans",
+    2, "18-24 ans",
+    3, "25-34 ans",
+    4, "35-49 ans",
+    5, "50-64 ans",
+    6, "65-74 ans",
+    7, "75 ans et plus",
+    "Inconnu"
+)
+// Trier DIM_PROFIL_USAGER[Tranche Age Fine] par DIM_PROFIL_USAGER[Ordre Age Fine]
+// Trier DIM_GRAVITE[grav_libelle] par DIM_GRAVITE[ordre_gravite]

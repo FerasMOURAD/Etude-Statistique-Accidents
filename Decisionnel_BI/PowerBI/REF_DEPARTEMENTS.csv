@@ -1,0 +1,108 @@
+﻿dep;nom_dep;dep_complet;region;territoire;geo_powerbi;pays
+01;Ain;01 - Ain;Auvergne-Rhône-Alpes;Métropole;Ain, France;France
+02;Aisne;02 - Aisne;Hauts-de-France;Métropole;Aisne, France;France
+03;Allier;03 - Allier;Auvergne-Rhône-Alpes;Métropole;Allier, France;France
+04;Alpes-de-Haute-Provence;04 - Alpes-de-Haute-Provence;Provence-Alpes-Côte d'Azur;Métropole;Alpes-de-Haute-Provence, France;France
+05;Hautes-Alpes;05 - Hautes-Alpes;Provence-Alpes-Côte d'Azur;Métropole;Hautes-Alpes, France;France
+06;Alpes-Maritimes;06 - Alpes-Maritimes;Provence-Alpes-Côte d'Azur;Métropole;Alpes-Maritimes, France;France
+07;Ardèche;07 - Ardèche;Auvergne-Rhône-Alpes;Métropole;Ardèche, France;France
+08;Ardennes;08 - Ardennes;Grand Est;Métropole;Ardennes, France;France
+09;Ariège;09 - Ariège;Occitanie;Métropole;Ariège, France;France
+10;Aube;10 - Aube;Grand Est;Métropole;Aube, France;France
+11;Aude;11 - Aude;Occitanie;Métropole;Aude, France;France
+12;Aveyron;12 - Aveyron;Occitanie;Métropole;Aveyron, France;France
+13;Bouches-du-Rhône;13 - Bouches-du-Rhône;Provence-Alpes-Côte d'Azur;Métropole;Bouches-du-Rhône, France;France
+14;Calvados;14 - Calvados;Normandie;Métropole;Calvados, France;France
+15;Cantal;15 - Cantal;Auvergne-Rhône-Alpes;Métropole;Cantal, France;France
+16;Charente;16 - Charente;Nouvelle-Aquitaine;Métropole;Charente, France;France
+17;Charente-Maritime;17 - Charente-Maritime;Nouvelle-Aquitaine;Métropole;Charente-Maritime, France;France
+18;Cher;18 - Cher;Centre-Val de Loire;Métropole;Cher, France;France
+19;Corrèze;19 - Corrèze;Nouvelle-Aquitaine;Métropole;Corrèze, France;France
+21;Côte-d'Or;21 - Côte-d'Or;Bourgogne-Franche-Comté;Métropole;Côte-d'Or, France;France
+22;Côtes-d'Armor;22 - Côtes-d'Armor;Bretagne;Métropole;Côtes-d'Armor, France;France
+23;Creuse;23 - Creuse;Nouvelle-Aquitaine;Métropole;Creuse, France;France
+24;Dordogne;24 - Dordogne;Nouvelle-Aquitaine;Métropole;Dordogne, France;France
+25;Doubs;25 - Doubs;Bourgogne-Franche-Comté;Métropole;Doubs, France;France
+26;Drôme;26 - Drôme;Auvergne-Rhône-Alpes;Métropole;Drôme, France;France
+27;Eure;27 - Eure;Normandie;Métropole;Eure, France;France
+28;Eure-et-Loir;28 - Eure-et-Loir;Centre-Val de Loire;Métropole;Eure-et-Loir, France;France
+29;Finistère;29 - Finistère;Bretagne;Métropole;Finistère, France;France
+2A;Corse-du-Sud;2A - Corse-du-Sud;Corse;Métropole;Corse-du-Sud, France;France
+2B;Haute-Corse;2B - Haute-Corse;Corse;Métropole;Haute-Corse, France;France
+30;Gard;30 - Gard;Occitanie;Métropole;Gard, France;France
+31;Haute-Garonne;31 - Haute-Garonne;Occitanie;Métropole;Haute-Garonne, France;France
+32;Gers;32 - Gers;Occitanie;Métropole;Gers, France;France
+33;Gironde;33 - Gironde;Nouvelle-Aquitaine;Métropole;Gironde, France;France
+34;Hérault;34 - Hérault;Occitanie;Métropole;Hérault, France;France
+35;Ille-et-Vilaine;35 - Ille-et-Vilaine;Bretagne;Métropole;Ille-et-Vilaine, France;France
+36;Indre;36 - Indre;Centre-Val de Loire;Métropole;Indre, France;France
+37;Indre-et-Loire;37 - Indre-et-Loire;Centre-Val de Loire;Métropole;Indre-et-Loire, France;France
+38;Isère;38 - Isère;Auvergne-Rhône-Alpes;Métropole;Isère, France;France
+39;Jura;39 - Jura;Bourgogne-Franche-Comté;Métropole;Jura, France;France
+40;Landes;40 - Landes;Nouvelle-Aquitaine;Métropole;Landes, France;France
+41;Loir-et-Cher;41 - Loir-et-Cher;Centre-Val de Loire;Métropole;Loir-et-Cher, France;France
+42;Loire;42 - Loire;Auvergne-Rhône-Alpes;Métropole;Loire, France;France
+43;Haute-Loire;43 - Haute-Loire;Auvergne-Rhône-Alpes;Métropole;Haute-Loire, France;France
+44;Loire-Atlantique;44 - Loire-Atlantique;Pays de la Loire;Métropole;Loire-Atlantique, France;France
+45;Loiret;45 - Loiret;Centre-Val de Loire;Métropole;Loiret, France;France
+46;Lot;46 - Lot;Occitanie;Métropole;Lot, France;France
+47;Lot-et-Garonne;47 - Lot-et-Garonne;Nouvelle-Aquitaine;Métropole;Lot-et-Garonne, France;France
+48;Lozère;48 - Lozère;Occitanie;Métropole;Lozère, France;France
+49;Maine-et-Loire;49 - Maine-et-Loire;Pays de la Loire;Métropole;Maine-et-Loire, France;France
+50;Manche;50 - Manche;Normandie;Métropole;Manche, France;France
+51;Marne;51 - Marne;Grand Est;Métropole;Marne, France;France
+52;Haute-Marne;52 - Haute-Marne;Grand Est;Métropole;Haute-Marne, France;France
+53;Mayenne;53 - Mayenne;Pays de la Loire;Métropole;Mayenne, France;France
+54;Meurthe-et-Moselle;54 - Meurthe-et-Moselle;Grand Est;Métropole;Meurthe-et-Moselle, France;France
+55;Meuse;55 - Meuse;Grand Est;Métropole;Meuse, France;France
+56;Morbihan;56 - Morbihan;Bretagne;Métropole;Morbihan, France;France
+57;Moselle;57 - Moselle;Grand Est;Métropole;Moselle, France;France
+58;Nièvre;58 - Nièvre;Bourgogne-Franche-Comté;Métropole;Nièvre, France;France
+59;Nord;59 - Nord;Hauts-de-France;Métropole;Nord, France;France
+60;Oise;60 - Oise;Hauts-de-France;Métropole;Oise, France;France
+61;Orne;61 - Orne;Normandie;Métropole;Orne, France;France
+62;Pas-de-Calais;62 - Pas-de-Calais;Hauts-de-France;Métropole;Pas-de-Calais, France;France
+63;Puy-de-Dôme;63 - Puy-de-Dôme;Auvergne-Rhône-Alpes;Métropole;Puy-de-Dôme, France;France
+64;Pyrénées-Atlantiques;64 - Pyrénées-Atlantiques;Nouvelle-Aquitaine;Métropole;Pyrénées-Atlantiques, France;France
+65;Hautes-Pyrénées;65 - Hautes-Pyrénées;Occitanie;Métropole;Hautes-Pyrénées, France;France
+66;Pyrénées-Orientales;66 - Pyrénées-Orientales;Occitanie;Métropole;Pyrénées-Orientales, France;France
+67;Bas-Rhin;67 - Bas-Rhin;Grand Est;Métropole;Bas-Rhin, France;France
+68;Haut-Rhin;68 - Haut-Rhin;Grand Est;Métropole;Haut-Rhin, France;France
+69;Rhône;69 - Rhône;Auvergne-Rhône-Alpes;Métropole;Rhône, France;France
+70;Haute-Saône;70 - Haute-Saône;Bourgogne-Franche-Comté;Métropole;Haute-Saône, France;France
+71;Saône-et-Loire;71 - Saône-et-Loire;Bourgogne-Franche-Comté;Métropole;Saône-et-Loire, France;France
+72;Sarthe;72 - Sarthe;Pays de la Loire;Métropole;Sarthe, France;France
+73;Savoie;73 - Savoie;Auvergne-Rhône-Alpes;Métropole;Savoie, France;France
+74;Haute-Savoie;74 - Haute-Savoie;Auvergne-Rhône-Alpes;Métropole;Haute-Savoie, France;France
+75;Paris;75 - Paris;Île-de-France;Métropole;Paris, France;France
+76;Seine-Maritime;76 - Seine-Maritime;Normandie;Métropole;Seine-Maritime, France;France
+77;Seine-et-Marne;77 - Seine-et-Marne;Île-de-France;Métropole;Seine-et-Marne, France;France
+78;Yvelines;78 - Yvelines;Île-de-France;Métropole;Yvelines, France;France
+79;Deux-Sèvres;79 - Deux-Sèvres;Nouvelle-Aquitaine;Métropole;Deux-Sèvres, France;France
+80;Somme;80 - Somme;Hauts-de-France;Métropole;Somme, France;France
+81;Tarn;81 - Tarn;Occitanie;Métropole;Tarn, France;France
+82;Tarn-et-Garonne;82 - Tarn-et-Garonne;Occitanie;Métropole;Tarn-et-Garonne, France;France
+83;Var;83 - Var;Provence-Alpes-Côte d'Azur;Métropole;Var, France;France
+84;Vaucluse;84 - Vaucluse;Provence-Alpes-Côte d'Azur;Métropole;Vaucluse, France;France
+85;Vendée;85 - Vendée;Pays de la Loire;Métropole;Vendée, France;France
+86;Vienne;86 - Vienne;Nouvelle-Aquitaine;Métropole;Vienne, France;France
+87;Haute-Vienne;87 - Haute-Vienne;Nouvelle-Aquitaine;Métropole;Haute-Vienne, France;France
+88;Vosges;88 - Vosges;Grand Est;Métropole;Vosges, France;France
+89;Yonne;89 - Yonne;Bourgogne-Franche-Comté;Métropole;Yonne, France;France
+90;Territoire de Belfort;90 - Territoire de Belfort;Bourgogne-Franche-Comté;Métropole;Territoire de Belfort, France;France
+91;Essonne;91 - Essonne;Île-de-France;Métropole;Essonne, France;France
+92;Hauts-de-Seine;92 - Hauts-de-Seine;Île-de-France;Métropole;Hauts-de-Seine, France;France
+93;Seine-Saint-Denis;93 - Seine-Saint-Denis;Île-de-France;Métropole;Seine-Saint-Denis, France;France
+94;Val-de-Marne;94 - Val-de-Marne;Île-de-France;Métropole;Val-de-Marne, France;France
+95;Val-d'Oise;95 - Val-d'Oise;Île-de-France;Métropole;Val-d'Oise, France;France
+971;Guadeloupe;971 - Guadeloupe;Outre-mer;Outre-mer;Guadeloupe, France;France
+972;Martinique;972 - Martinique;Outre-mer;Outre-mer;Martinique, France;France
+973;Guyane;973 - Guyane;Outre-mer;Outre-mer;Guyane française, France;France
+974;La Réunion;974 - La Réunion;Outre-mer;Outre-mer;La Réunion, France;France
+975;Saint-Pierre-et-Miquelon;975 - Saint-Pierre-et-Miquelon;Outre-mer;Outre-mer;Saint-Pierre-et-Miquelon;France
+976;Mayotte;976 - Mayotte;Outre-mer;Outre-mer;Mayotte, France;France
+977;Saint-Barthélemy;977 - Saint-Barthélemy;Outre-mer;Outre-mer;Saint-Barthélemy;France
+978;Saint-Martin;978 - Saint-Martin;Outre-mer;Outre-mer;Saint-Martin;France
+986;Wallis-et-Futuna;986 - Wallis-et-Futuna;Outre-mer;Outre-mer;Wallis-et-Futuna;France
+987;Polynésie française;987 - Polynésie française;Outre-mer;Outre-mer;Polynésie française;France
+988;Nouvelle-Calédonie;988 - Nouvelle-Calédonie;Outre-mer;Outre-mer;Nouvelle-Calédonie;France

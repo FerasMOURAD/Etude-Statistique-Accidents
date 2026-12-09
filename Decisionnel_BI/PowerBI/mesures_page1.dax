@@ -1,0 +1,146 @@
+// =====================================================================
+//  PAGE 1 - Vue executive & dynamique temporelle
+//  Modele : FAIT_ACCIDENT (grain = 1 accident) + DIM_TEMPS
+//  A creer : table vide "_Mesures" (Accueil > Entrer des donnees), puis
+//  Outils de table > Nouvelle mesure pour chaque bloc ci-dessous.
+// =====================================================================
+
+
+// ---------------------------------------------------------------------
+// 1. COLONNES CALCULEES SUR DIM_TEMPS (Nouvelle colonne, pas mesure)
+// ---------------------------------------------------------------------
+
+Jour Semaine N =
+IF ( ISBLANK ( DIM_TEMPS[date_complete] ), BLANK (), WEEKDAY ( DIM_TEMPS[date_complete], 2 ) )
+
+Jour Semaine =
+SWITCH (
+    DIM_TEMPS[Jour Semaine N],
+    1, "Lundi", 2, "Mardi", 3, "Mercredi", 4, "Jeudi",
+    5, "Vendredi", 6, "Samedi", 7, "Dimanche",
+    "Inconnu"
+)
+
+Saison N =
+SWITCH (
+    TRUE (),
+    DIM_TEMPS[mois] IN { 12, 1, 2 }, 1,
+    DIM_TEMPS[mois] IN { 3, 4, 5 },  2,
+    DIM_TEMPS[mois] IN { 6, 7, 8 },  3,
+    DIM_TEMPS[mois] IN { 9, 10, 11 }, 4,
+    5
+)
+
+Saison =
+SWITCH ( DIM_TEMPS[Saison N], 1, "Hiver", 2, "Printemps", 3, "Ete", 4, "Automne", "Inconnu" )
+
+// Trier les colonnes (Outils de colonne > Trier par colonne) :
+//   DIM_TEMPS[nom_mois]    -> trier par DIM_TEMPS[mois]
+//   DIM_TEMPS[Jour Semaine] -> trier par DIM_TEMPS[Jour Semaine N]
+//   DIM_TEMPS[Saison]      -> trier par DIM_TEMPS[Saison N]
+// DIM_TEMPS[heure] : -1 = heure inconnue (ou sentinelle tk_temps = -1), a exclure des graphiques horaires (filtre visuel heure >= 0).
+// DIM_TEMPS[annee] : -1 = membre sentinelle tk_temps = -1, a exclure du segment annee (filtre annee > 0).
+
+
+// ---------------------------------------------------------------------
+// 2. MESURES DE BASE
+// ---------------------------------------------------------------------
+
+Nb Accidents = COUNTROWS ( FAIT_ACCIDENT )
+
+Nb Tues = SUM ( FAIT_ACCIDENT[nb_tues] )
+
+Nb Blesses Hospitalises = SUM ( FAIT_ACCIDENT[nb_blesses_hospitalises] )
+
+Nb Blesses Legers = SUM ( FAIT_ACCIDENT[nb_blesses_legers] )
+
+// Definition securite routiere : victimes = tues + blesses (hospitalises ou legers), indemnes exclus
+Nb Victimes = [Nb Tues] + [Nb Blesses Hospitalises] + [Nb Blesses Legers]
+
+Nb Usagers Impliques = SUM ( FAIT_ACCIDENT[nb_usagers_impliques] )
+
+Victimes par Accident = DIVIDE ( [Nb Victimes], [Nb Accidents] )
+
+// Tues pour 100 accidents
+Taux Letalite = DIVIDE ( [Nb Tues], [Nb Accidents] ) * 100
+
+// Victimes graves (tues + hospitalises) pour 100 accidents
+Taux Gravite = DIVIDE ( [Nb Tues] + [Nb Blesses Hospitalises], [Nb Accidents] ) * 100
+
+
+// ---------------------------------------------------------------------
+// 3. COMPARAISON N vs N-1
+//    DIM_TEMPS n'est pas un calendrier unique (1 ligne par minute d'accident) :
+//    les fonctions Time Intelligence ne fonctionnent pas, on decale l'annee a la main.
+//    Le HASONEVALUE evite de comparer 2025 a 2024 quand aucune annee n'est selectionnee.
+// ---------------------------------------------------------------------
+
+Nb Accidents N-1 =
+IF (
+    HASONEVALUE ( DIM_TEMPS[annee] ),
+    VAR AnneeCourante = VALUES ( DIM_TEMPS[annee] )
+    RETURN CALCULATE ( [Nb Accidents], DIM_TEMPS[annee] = AnneeCourante - 1 )
+)
+
+Nb Tues N-1 =
+IF (
+    HASONEVALUE ( DIM_TEMPS[annee] ),
+    VAR AnneeCourante = VALUES ( DIM_TEMPS[annee] )
+    RETURN CALCULATE ( [Nb Tues], DIM_TEMPS[annee] = AnneeCourante - 1 )
+)
+
+Nb Victimes N-1 =
+IF (
+    HASONEVALUE ( DIM_TEMPS[annee] ),
+    VAR AnneeCourante = VALUES ( DIM_TEMPS[annee] )
+    RETURN CALCULATE ( [Nb Victimes], DIM_TEMPS[annee] = AnneeCourante - 1 )
+)
+
+Taux Letalite N-1 =
+IF (
+    HASONEVALUE ( DIM_TEMPS[annee] ),
+    VAR AnneeCourante = VALUES ( DIM_TEMPS[annee] )
+    RETURN CALCULATE ( [Taux Letalite], DIM_TEMPS[annee] = AnneeCourante - 1 )
+)
+
+Var Accidents % = DIVIDE ( [Nb Accidents] - [Nb Accidents N-1], [Nb Accidents N-1] )
+
+Var Tues % = DIVIDE ( [Nb Tues] - [Nb Tues N-1], [Nb Tues N-1] )
+
+Var Victimes % = DIVIDE ( [Nb Victimes] - [Nb Victimes N-1], [Nb Victimes N-1] )
+
+// Ecart en points (pas en %) : plus lisible pour un taux
+Var Taux Letalite pts = [Taux Letalite] - [Taux Letalite N-1]
+
+
+// ---------------------------------------------------------------------
+// 4. LIBELLES POUR LES CARTES KPI (sous-titre "vs N-1")
+// ---------------------------------------------------------------------
+
+Libelle Var Accidents =
+IF (
+    ISBLANK ( [Var Accidents %] ), "n.d. (selectionner une annee)",
+    FORMAT ( [Var Accidents %], "+0.0%;-0.0%" ) & " vs " & ( VALUES ( DIM_TEMPS[annee] ) - 1 )
+)
+
+Libelle Var Tues =
+IF (
+    ISBLANK ( [Var Tues %] ), "n.d. (selectionner une annee)",
+    FORMAT ( [Var Tues %], "+0.0%;-0.0%" ) & " vs " & ( VALUES ( DIM_TEMPS[annee] ) - 1 )
+)
+
+Libelle Var Victimes =
+IF (
+    ISBLANK ( [Var Victimes %] ), "n.d. (selectionner une annee)",
+    FORMAT ( [Var Victimes %], "+0.0%;-0.0%" ) & " vs " & ( VALUES ( DIM_TEMPS[annee] ) - 1 )
+)
+
+Libelle Var Letalite =
+IF (
+    ISBLANK ( [Var Taux Letalite pts] ), "n.d. (selectionner une annee)",
+    FORMAT ( [Var Taux Letalite pts], "+0.00;-0.00" ) & " pt vs " & ( VALUES ( DIM_TEMPS[annee] ) - 1 )
+)
+
+// Couleur conditionnelle des variations : une hausse de tues/accidents est "mauvaise" -> rouge
+Couleur Variation =
+SWITCH ( TRUE (), [Var Tues %] > 0, "#DC2626", [Var Tues %] < 0, "#16A34A", "#64748B" )
