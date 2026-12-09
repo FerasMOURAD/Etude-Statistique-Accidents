@@ -63,3 +63,13 @@ SELECT N'Indemnes',
        (SELECT COUNT(*) FROM BAAC_ODS.dbo.ODS_USAGERS WHERE grav = 1),
        (SELECT SUM(nb_indemnes) FROM BAAC_DWH.dbo.FAIT_ACCIDENT),
        (SELECT SUM(est_indemne) FROM BAAC_DWH.dbo.FAIT_VICTIME);
+
+-- 4. Intégrité de jointure BRIDGE_ACCIDENT_LIEU <-> FAIT_ACCIDENT <-> FAIT_VICTIME via Num_Acc
+SELECT
+    (SELECT COUNT(*) FROM BAAC_DWH.dbo.FAIT_ACCIDENT) AS nb_fait_accident,
+    (SELECT COUNT(DISTINCT Num_Acc) FROM BAAC_DWH.dbo.FAIT_VICTIME) AS nb_acc_distincts_victime,
+    (SELECT COUNT(DISTINCT Num_Acc) FROM BAAC_DWH.dbo.BRIDGE_ACCIDENT_LIEU) AS nb_acc_distincts_bridge,
+    (SELECT CAST(ROUND(SUM(CAST(poids_lieu AS DECIMAL(18,6))), 0) AS INT) FROM BAAC_DWH.dbo.BRIDGE_ACCIDENT_LIEU) AS somme_poids_bridge,
+    (SELECT COUNT(*) FROM BAAC_DWH.dbo.BRIDGE_ACCIDENT_LIEU b
+      LEFT JOIN BAAC_DWH.dbo.FAIT_ACCIDENT f ON f.Num_Acc = b.Num_Acc
+      WHERE f.Num_Acc IS NULL) AS bridge_orphelins;

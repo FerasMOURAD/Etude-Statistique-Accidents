@@ -76,31 +76,35 @@ Taux Gravite = DIVIDE ( [Nb Tues] + [Nb Blesses Hospitalises], [Nb Accidents] ) 
 // ---------------------------------------------------------------------
 
 Nb Accidents N-1 =
+VAR AnneeCourante = SELECTEDVALUE ( DIM_TEMPS[annee] )
+RETURN
 IF (
-    HASONEVALUE ( DIM_TEMPS[annee] ),
-    VAR AnneeCourante = VALUES ( DIM_TEMPS[annee] )
-    RETURN CALCULATE ( [Nb Accidents], DIM_TEMPS[annee] = AnneeCourante - 1 )
+    NOT ISBLANK ( AnneeCourante ),
+    CALCULATE ( [Nb Accidents], DIM_TEMPS[annee] = AnneeCourante - 1 )
 )
 
 Nb Tues N-1 =
+VAR AnneeCourante = SELECTEDVALUE ( DIM_TEMPS[annee] )
+RETURN
 IF (
-    HASONEVALUE ( DIM_TEMPS[annee] ),
-    VAR AnneeCourante = VALUES ( DIM_TEMPS[annee] )
-    RETURN CALCULATE ( [Nb Tues], DIM_TEMPS[annee] = AnneeCourante - 1 )
+    NOT ISBLANK ( AnneeCourante ),
+    CALCULATE ( [Nb Tues], DIM_TEMPS[annee] = AnneeCourante - 1 )
 )
 
 Nb Victimes N-1 =
+VAR AnneeCourante = SELECTEDVALUE ( DIM_TEMPS[annee] )
+RETURN
 IF (
-    HASONEVALUE ( DIM_TEMPS[annee] ),
-    VAR AnneeCourante = VALUES ( DIM_TEMPS[annee] )
-    RETURN CALCULATE ( [Nb Victimes], DIM_TEMPS[annee] = AnneeCourante - 1 )
+    NOT ISBLANK ( AnneeCourante ),
+    CALCULATE ( [Nb Victimes], DIM_TEMPS[annee] = AnneeCourante - 1 )
 )
 
 Taux Letalite N-1 =
+VAR AnneeCourante = SELECTEDVALUE ( DIM_TEMPS[annee] )
+RETURN
 IF (
-    HASONEVALUE ( DIM_TEMPS[annee] ),
-    VAR AnneeCourante = VALUES ( DIM_TEMPS[annee] )
-    RETURN CALCULATE ( [Taux Letalite], DIM_TEMPS[annee] = AnneeCourante - 1 )
+    NOT ISBLANK ( AnneeCourante ),
+    CALCULATE ( [Taux Letalite], DIM_TEMPS[annee] = AnneeCourante - 1 )
 )
 
 Var Accidents % = DIVIDE ( [Nb Accidents] - [Nb Accidents N-1], [Nb Accidents N-1] )
@@ -109,8 +113,12 @@ Var Tues % = DIVIDE ( [Nb Tues] - [Nb Tues N-1], [Nb Tues N-1] )
 
 Var Victimes % = DIVIDE ( [Nb Victimes] - [Nb Victimes N-1], [Nb Victimes N-1] )
 
-// Ecart en points (pas en %) : plus lisible pour un taux
-Var Taux Letalite pts = [Taux Letalite] - [Taux Letalite N-1]
+// Ecart en points : proteger contre BLANK() car en DAX "x - BLANK()" vaut x (et non BLANK)
+Var Taux Letalite pts =
+IF (
+    NOT ISBLANK ( [Taux Letalite N-1] ),
+    [Taux Letalite] - [Taux Letalite N-1]
+)
 
 
 // ---------------------------------------------------------------------
@@ -119,35 +127,43 @@ Var Taux Letalite pts = [Taux Letalite] - [Taux Letalite N-1]
 // ---------------------------------------------------------------------
 
 Libelle Var Accidents =
+VAR AnneeCourante = SELECTEDVALUE ( DIM_TEMPS[annee] )
+RETURN
 SWITCH (
     TRUE (),
-    NOT HASONEVALUE ( DIM_TEMPS[annee] ), "n.d. (selectionner une annee)",
-    ISBLANK ( [Var Accidents %] ),        "n.d. (pas de N-1)",
-    FORMAT ( [Var Accidents %], "+0.0%;-0.0%" ) & " vs " & ( VALUES ( DIM_TEMPS[annee] ) - 1 )
+    ISBLANK ( AnneeCourante ),      "n.d. (selectionner une annee)",
+    ISBLANK ( [Var Accidents %] ),  "n.d. (pas de N-1)",
+    FORMAT ( [Var Accidents %], "+0.0%;-0.0%" ) & " vs " & ( AnneeCourante - 1 )
 )
 
 Libelle Var Tues =
+VAR AnneeCourante = SELECTEDVALUE ( DIM_TEMPS[annee] )
+RETURN
 SWITCH (
     TRUE (),
-    NOT HASONEVALUE ( DIM_TEMPS[annee] ), "n.d. (selectionner une annee)",
-    ISBLANK ( [Var Tues %] ),             "n.d. (pas de N-1)",
-    FORMAT ( [Var Tues %], "+0.0%;-0.0%" ) & " vs " & ( VALUES ( DIM_TEMPS[annee] ) - 1 )
+    ISBLANK ( AnneeCourante ),      "n.d. (selectionner une annee)",
+    ISBLANK ( [Var Tues %] ),       "n.d. (pas de N-1)",
+    FORMAT ( [Var Tues %], "+0.0%;-0.0%" ) & " vs " & ( AnneeCourante - 1 )
 )
 
 Libelle Var Victimes =
+VAR AnneeCourante = SELECTEDVALUE ( DIM_TEMPS[annee] )
+RETURN
 SWITCH (
     TRUE (),
-    NOT HASONEVALUE ( DIM_TEMPS[annee] ), "n.d. (selectionner une annee)",
-    ISBLANK ( [Var Victimes %] ),         "n.d. (pas de N-1)",
-    FORMAT ( [Var Victimes %], "+0.0%;-0.0%" ) & " vs " & ( VALUES ( DIM_TEMPS[annee] ) - 1 )
+    ISBLANK ( AnneeCourante ),      "n.d. (selectionner une annee)",
+    ISBLANK ( [Var Victimes %] ),   "n.d. (pas de N-1)",
+    FORMAT ( [Var Victimes %], "+0.0%;-0.0%" ) & " vs " & ( AnneeCourante - 1 )
 )
 
 Libelle Var Letalite =
+VAR AnneeCourante = SELECTEDVALUE ( DIM_TEMPS[annee] )
+RETURN
 SWITCH (
     TRUE (),
-    NOT HASONEVALUE ( DIM_TEMPS[annee] ), "n.d. (selectionner une annee)",
-    ISBLANK ( [Var Taux Letalite pts] ),  "n.d. (pas de N-1)",
-    FORMAT ( [Var Taux Letalite pts], "+0.00;-0.00" ) & " pt vs " & ( VALUES ( DIM_TEMPS[annee] ) - 1 )
+    ISBLANK ( AnneeCourante ),          "n.d. (selectionner une annee)",
+    ISBLANK ( [Var Taux Letalite pts] ), "n.d. (pas de N-1)",
+    FORMAT ( [Var Taux Letalite pts], "+0.00;-0.00" ) & " pt vs " & ( AnneeCourante - 1 )
 )
 
 // Couleur conditionnelle par indicateur : hausse = rouge, baisse = vert, n.d. = gris

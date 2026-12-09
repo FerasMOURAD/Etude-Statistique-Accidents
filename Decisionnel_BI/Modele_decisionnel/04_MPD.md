@@ -7,7 +7,8 @@
 > - `SQL/01_create_BAAC_STAGING.sql` — Couche **Staging** (ingestion brute `NVARCHAR`, tolérante aux anomalies CSV)
 > - `SQL/02_create_BAAC_ODS.sql` — Couche **ODS** (typage fort, nettoyage GPS/heures/âges, conservation `1:n` des lieux)
 > - `SQL/03_create_BAAC_DWH.sql` — Couche **DWH** (constellation : 7 dimensions + sentinelles `-1`, 2 faits, 1 table pont `BRIDGE_ACCIDENT_LIEU` + index)
-> - `SQL/04_indexes_and_sentinels_DWH.sql` — Migration incrémentale (ajout des index, sentinelles et table pont sur une base existante)
+> - `SQL/04_indexation_BAAC_ODS.sql` — Indexation de la couche ODS `(annee_source, Num_Acc)` pour le chargement incrémental
+> - `SQL/05_recette_tripartite_STG_ODS_DWH.sql` et `SQL/06_audit_qualite_lookups_DWH.sql` — Contrôles de réconciliation et qualité DWH
 > - `SQL/Modelisation/schema_complet_baac.sql` et `SQL/Modelisation/looping_retroconception_complet.sql` — Schéma normalisé de rétroconception (avec les 28 tables de nomenclatures `REF_*`)
 
 ---

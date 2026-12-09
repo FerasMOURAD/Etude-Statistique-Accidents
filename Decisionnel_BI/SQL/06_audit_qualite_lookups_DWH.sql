@@ -51,7 +51,12 @@ UNION ALL
 SELECT N'CHOC=2 non décodé en Avant droit (doit être 0)',
        COUNT(*)
 FROM dbo.DIM_VEHICULE
-WHERE choc_code = 2 AND choc_libelle <> N'Avant droit';
+WHERE choc_code = 2 AND choc_libelle <> N'Avant droit'
+UNION ALL
+SELECT N'VMA aberrante (<10 ou >130) hors Non renseigné (doit être 0)',
+       COUNT(*)
+FROM dbo.DIM_LIEU_ROUTE
+WHERE tk_lieu_route > 0 AND (vma < 10 OR vma > 130) AND vma <> -1 AND tranche_vitesse <> N'Non renseigné';
 
 -- 4. Contrôle de propreté des colonnes d'affichage Power BI (hors sentinelles tk_* = -1)
 SELECT 'DIM_TEMPS' AS dim_table,

@@ -78,6 +78,11 @@ DIVIDE ( [Tues Occupants], [Usagers Occupants] )
 Taux Graves Occupant % =
 DIVIDE ( [Tues Occupants] + [Hospitalises Occupants], [Usagers Occupants] )
 
+// Dimension degeneree Num_Acc sur FAIT_VICTIME : permet de compter les accidents distincts
+// impliquant un type de vehicule ou un profil d'usager donne sur les Pages 4 et 5.
+Nb Accidents Distincts (Victime) =
+DISTINCTCOUNT ( FAIT_VICTIME[Num_Acc] )
+
 
 // ---------------------------------------------------------------------
 // 3. COLONNES CALCULEES POUR LA PAGE 5 (sur DIM_PROFIL_USAGER)

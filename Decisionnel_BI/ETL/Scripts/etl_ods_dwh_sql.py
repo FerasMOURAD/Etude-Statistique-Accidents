@@ -29,11 +29,15 @@ def assurer_structure_et_sentinelles(cur):
                 poids_lieu          DECIMAL(6,4) NOT NULL,
                 annee_source        INT          NOT NULL,
                 date_chargement     DATETIME     DEFAULT GETDATE(),
+                CONSTRAINT FK_BRIDGE_FAIT_ACC
+                    FOREIGN KEY (Num_Acc) REFERENCES BAAC_DWH.dbo.FAIT_ACCIDENT(Num_Acc),
                 CONSTRAINT FK_BRIDGE_LIEU_ROUTE
                     FOREIGN KEY (tk_lieu_route) REFERENCES BAAC_DWH.dbo.DIM_LIEU_ROUTE(tk_lieu_route)
             );
             CREATE NONCLUSTERED INDEX IX_BRIDGE_LIEU_Annee
                 ON BAAC_DWH.dbo.BRIDGE_ACCIDENT_LIEU (annee_source, Num_Acc);
+            CREATE NONCLUSTERED INDEX IX_BRIDGE_LIEU_NumAcc
+                ON BAAC_DWH.dbo.BRIDGE_ACCIDENT_LIEU (Num_Acc);
             CREATE NONCLUSTERED INDEX IX_BRIDGE_LIEU_Route
                 ON BAAC_DWH.dbo.BRIDGE_ACCIDENT_LIEU (tk_lieu_route);
         END
@@ -140,21 +144,29 @@ def charger_ods(cur, annee: int):
             dep, com, agg, inter, atm, col, adr, lat, long_, annee_source
         )
         SELECT
-            Num_Acc,
+            TRIM(REPLACE(Num_Acc, NCHAR(160), N' ')),
             TRY_CAST(TRIM(jour) AS INT),
             TRY_CAST(TRIM(mois) AS INT),
             TRY_CAST(TRIM(an) AS INT),
-            hrmn,
-            TRY_CAST(SUBSTRING(hrmn, 1, 2) AS INT),
-            TRY_CAST(SUBSTRING(hrmn, 4, 2) AS INT),
+            TRIM(hrmn),
+            CASE
+                WHEN CHARINDEX(':', TRIM(hrmn)) > 1
+                    THEN TRY_CAST(LEFT(TRIM(hrmn), CHARINDEX(':', TRIM(hrmn)) - 1) AS INT)
+                ELSE TRY_CAST(SUBSTRING(TRIM(hrmn), 1, 2) AS INT)
+            END,
+            CASE
+                WHEN CHARINDEX(':', TRIM(hrmn)) > 0
+                    THEN TRY_CAST(SUBSTRING(TRIM(hrmn), CHARINDEX(':', TRIM(hrmn)) + 1, 2) AS INT)
+                ELSE TRY_CAST(SUBSTRING(TRIM(hrmn), 3, 2) AS INT)
+            END,
             TRY_CAST(TRIM(lum) AS INT),
-            dep,
-            com,
+            TRIM(REPLACE(dep, NCHAR(160), N' ')),
+            TRIM(REPLACE(com, NCHAR(160), N' ')),
             TRY_CAST(TRIM(agg) AS INT),
             TRY_CAST(TRIM(inter) AS INT),
             TRY_CAST(TRIM(atm) AS INT),
             TRY_CAST(TRIM(col) AS INT),
-            adr,
+            TRIM(REPLACE(adr, NCHAR(160), N' ')),
             TRY_CAST(TRIM(REPLACE(lat, ',', '.')) AS DECIMAL(11,8)),
             TRY_CAST(TRIM(REPLACE(long_, ',', '.')) AS DECIMAL(11,8)),
             annee_source
@@ -171,9 +183,9 @@ def charger_ods(cur, annee: int):
             plan_, lartpc, larrout, surf, infra, situ, vma, annee_source
         )
         SELECT
-            Num_Acc,
+            TRIM(REPLACE(Num_Acc, NCHAR(160), N' ')),
             TRY_CAST(TRIM(catr) AS INT),
-            voie, v1, v2,
+            TRIM(REPLACE(voie, NCHAR(160), N' ')), v1, v2,
             TRY_CAST(TRIM(circ) AS INT),
             TRY_CAST(TRIM(nbv) AS INT),
             TRY_CAST(TRIM(vosp) AS INT),
@@ -200,7 +212,9 @@ def charger_ods(cur, annee: int):
             choc, manv, motor, occutc, annee_source
         )
         SELECT
-            Num_Acc, id_vehicule, num_veh,
+            TRIM(REPLACE(Num_Acc, NCHAR(160), N' ')),
+            TRIM(REPLACE(id_vehicule, NCHAR(160), N' ')),
+            TRIM(num_veh),
             TRY_CAST(TRIM(senc) AS INT),
             TRY_CAST(TRIM(catv) AS INT),
             TRY_CAST(TRIM(obs) AS INT),
@@ -223,7 +237,10 @@ def charger_ods(cur, annee: int):
             an_nais, age_usager, trajet, secu1, secu2, secu3, locp, actp, etatp, annee_source
         )
         SELECT
-            Num_Acc, id_usager, id_vehicule, num_veh,
+            TRIM(REPLACE(Num_Acc, NCHAR(160), N' ')),
+            TRIM(REPLACE(id_usager, NCHAR(160), N' ')),
+            TRIM(REPLACE(id_vehicule, NCHAR(160), N' ')),
+            TRIM(num_veh),
             TRY_CAST(TRIM(place) AS INT),
             TRY_CAST(TRIM(catu) AS INT),
             TRY_CAST(TRIM(grav) AS INT),
@@ -413,7 +430,7 @@ def charger_dwh(cur, annee: int):
                 ISNULL(infra, -1) AS infra_code,
                 ISNULL(situ, -1) AS situ_code,
                 ISNULL(vma, -1) AS vma,
-                CAST(CASE WHEN vma IS NULL OR vma <= 0 THEN N'Non renseigné'
+                CAST(CASE WHEN vma IS NULL OR vma < 10 OR vma > 130 THEN N'Non renseigné'
                           WHEN vma <= 30  THEN N'<= 30 km/h (Zone apaisée)'
                           WHEN vma <= 50  THEN N'50 km/h (Ville)'
                           WHEN vma <= 80  THEN N'60-80 km/h (Secondaire)'
@@ -572,8 +589,18 @@ def charger_dwh(cur, annee: int):
         f"+Route={d_route} | +Veh={d_veh} | +Usag={d_usag}"
     )
 
-    # 3. Chargement intégral de BRIDGE_ACCIDENT_LIEU (100 % des lignes de ODS_LIEUX)
-    #    Règle déterministe de rang : priorise la voie la mieux renseignée (vma > 0, circ > 0, surf > 0, nbv > 0, voie connue)
+    # 3. Classement déterministe des lieux dans #LieuxClasses (permet d'insérer FAIT_ACCIDENT avant BRIDGE pour FK_BRIDGE_FAIT_ACC)
+    cur.execute("IF OBJECT_ID('tempdb..#LieuxClasses') IS NOT NULL DROP TABLE #LieuxClasses")
+    cur.execute("""
+        CREATE TABLE #LieuxClasses (
+            Num_Acc             NVARCHAR(20) NOT NULL,
+            tk_lieu_route       INT          NOT NULL,
+            rang_lieu           INT          NOT NULL,
+            est_voie_principale BIT          NOT NULL,
+            poids_lieu          DECIMAL(6,4) NOT NULL,
+            annee_source        INT          NOT NULL
+        )
+    """)
     cur.execute("""
         WITH Lieux_Classes AS (
             SELECT
@@ -581,7 +608,7 @@ def charger_dwh(cur, annee: int):
                 ROW_NUMBER() OVER (
                     PARTITION BY Num_Acc
                     ORDER BY
-                        CASE WHEN vma  IS NOT NULL AND vma  > 0 THEN 0 ELSE 1 END ASC,
+                        CASE WHEN vma  IS NOT NULL AND vma  BETWEEN 10 AND 130 THEN 0 ELSE 1 END ASC,
                         CASE WHEN circ IS NOT NULL AND circ > 0 THEN 0 ELSE 1 END ASC,
                         CASE WHEN surf IS NOT NULL AND surf > 0 THEN 0 ELSE 1 END ASC,
                         CASE WHEN nbv  IS NOT NULL AND nbv  > 0 THEN 0 ELSE 1 END ASC,
@@ -613,7 +640,7 @@ def charger_dwh(cur, annee: int):
                      ISNULL(surf_code, -1), ISNULL(infra_code, -1), ISNULL(situ_code, -1),
                      ISNULL(vma, -1)
         )
-        INSERT INTO BAAC_DWH.dbo.BRIDGE_ACCIDENT_LIEU (
+        INSERT INTO #LieuxClasses (
             Num_Acc, tk_lieu_route, rang_lieu, est_voie_principale, poids_lieu, annee_source
         )
         SELECT
@@ -631,9 +658,9 @@ def charger_dwh(cur, annee: int):
               AND dr.surf_code = ISNULL(l.surf, -1) AND dr.infra_code = ISNULL(l.infra, -1)
               AND dr.situ_code = ISNULL(l.situ, -1) AND dr.vma = ISNULL(l.vma, -1)
     """, annee)
-    n_bridge = cur.rowcount
+    cur.execute("CREATE CLUSTERED INDEX IX_LieuxClasses_NumAcc ON #LieuxClasses (Num_Acc, rang_lieu)")
 
-    # 4. Table temporaire #AccKeys (s'appuie sur la voie principale rang_lieu = 1 de BRIDGE_ACCIDENT_LIEU)
+    # 4. Table temporaire #AccKeys (s'appuie sur la voie principale rang_lieu = 1 de #LieuxClasses)
     cur.execute("IF OBJECT_ID('tempdb..#AccKeys') IS NOT NULL DROP TABLE #AccKeys")
     cur.execute("""
         CREATE TABLE #AccKeys (
@@ -681,8 +708,8 @@ def charger_dwh(cur, annee: int):
             ISNULL(dc.tk_conditions, -1),
             ISNULL(b.tk_lieu_route, -1)
         FROM BAAC_ODS.dbo.ODS_CARACTERISTIQUES c
-        LEFT JOIN BAAC_DWH.dbo.BRIDGE_ACCIDENT_LIEU b
-               ON b.Num_Acc = c.Num_Acc AND b.annee_source = c.annee_source AND b.est_voie_principale = 1
+        LEFT JOIN #LieuxClasses b
+               ON b.Num_Acc = c.Num_Acc AND b.est_voie_principale = 1
         LEFT JOIN DimTemps dt
                ON dt.annee = c.an AND dt.mois = c.mois AND dt.jour = c.jour
               AND dt.heure = ISNULL(c.heure, -1) AND dt.minute_acc = ISNULL(c.minute_acc, -1)
@@ -697,7 +724,7 @@ def charger_dwh(cur, annee: int):
     """, annee)
     cur.execute("CREATE CLUSTERED INDEX IX_AccKeys_NumAcc ON #AccKeys (Num_Acc)")
 
-    # 5. Chargement FAIT_ACCIDENT
+    # 5. Chargement FAIT_ACCIDENT (avec dimension dégénérée Num_Acc = PK clusterisée)
     cur.execute("""
         WITH Aggr_Vehicules AS (
             SELECT Num_Acc, COUNT(DISTINCT id_vehicule) AS nb_vehicules_impliques
@@ -707,7 +734,7 @@ def charger_dwh(cur, annee: int):
         ),
         Aggr_Usagers AS (
             SELECT Num_Acc,
-                   COUNT(id_usager) AS nb_usagers_impliques,
+                   COUNT(*) AS nb_usagers_impliques,
                    SUM(CASE WHEN grav = 2 THEN 1 ELSE 0 END) AS nb_tues,
                    SUM(CASE WHEN grav = 3 THEN 1 ELSE 0 END) AS nb_blesses_hospitalises,
                    SUM(CASE WHEN grav = 4 THEN 1 ELSE 0 END) AS nb_blesses_legers,
@@ -717,13 +744,13 @@ def charger_dwh(cur, annee: int):
             GROUP BY Num_Acc
         )
         INSERT INTO BAAC_DWH.dbo.FAIT_ACCIDENT (
-            tk_temps, tk_localisation, tk_conditions, tk_lieu_route,
+            Num_Acc, tk_temps, tk_localisation, tk_conditions, tk_lieu_route,
             nb_vehicules_impliques, nb_usagers_impliques,
             nb_tues, nb_blesses_hospitalises, nb_blesses_legers, nb_indemnes,
             annee_source
         )
         SELECT
-            k.tk_temps, k.tk_localisation, k.tk_conditions, k.tk_lieu_route,
+            k.Num_Acc, k.tk_temps, k.tk_localisation, k.tk_conditions, k.tk_lieu_route,
             ISNULL(v.nb_vehicules_impliques, 0),
             ISNULL(u.nb_usagers_impliques, 0),
             ISNULL(u.nb_tues, 0),
@@ -737,7 +764,17 @@ def charger_dwh(cur, annee: int):
     """, annee, annee)
     n_f_acc = cur.rowcount
 
-    # 6. Chargement FAIT_VICTIME (repli vers sentinelles tk_* = -1 et tk_gravite = 5)
+    # 6. Chargement intégral de BRIDGE_ACCIDENT_LIEU (après FAIT_ACCIDENT pour respecter FK_BRIDGE_FAIT_ACC)
+    cur.execute("""
+        INSERT INTO BAAC_DWH.dbo.BRIDGE_ACCIDENT_LIEU (
+            Num_Acc, tk_lieu_route, rang_lieu, est_voie_principale, poids_lieu, annee_source
+        )
+        SELECT Num_Acc, tk_lieu_route, rang_lieu, est_voie_principale, poids_lieu, annee_source
+        FROM #LieuxClasses
+    """)
+    n_bridge = cur.rowcount
+
+    # 7. Chargement FAIT_VICTIME (avec dimension dégénérée Num_Acc + sentinelles tk_* = -1 / tk_gravite = 5)
     cur.execute("""
         WITH DimVeh AS (
             SELECT MIN(tk_vehicule) AS tk_vehicule,
@@ -764,13 +801,13 @@ def charger_dwh(cur, annee: int):
                      ISNULL(secu1, -1), ISNULL(secu2, -1), ISNULL(secu3, -1)
         )
         INSERT INTO BAAC_DWH.dbo.FAIT_VICTIME (
-            tk_temps, tk_localisation, tk_conditions, tk_lieu_route,
+            Num_Acc, tk_temps, tk_localisation, tk_conditions, tk_lieu_route,
             tk_vehicule, tk_profil_usager, tk_gravite,
             nb_victimes, est_tue, est_hospitalise, est_blesse_leger, est_indemne,
             annee_source
         )
         SELECT
-            k.tk_temps, k.tk_localisation, k.tk_conditions, k.tk_lieu_route,
+            u.Num_Acc, k.tk_temps, k.tk_localisation, k.tk_conditions, k.tk_lieu_route,
             ISNULL(dv.tk_vehicule, -1),
             ISNULL(du.tk_profil_usager, -1),
             ISNULL(dg.tk_gravite, 5),
@@ -801,6 +838,7 @@ def charger_dwh(cur, annee: int):
     """, annee)
     n_f_vic = cur.rowcount
 
+    cur.execute("DROP TABLE #LieuxClasses")
     cur.execute("DROP TABLE #AccKeys")
     print(
         f"  [OK FAITS] FAIT_ACCIDENT={n_f_acc:,} | FAIT_VICTIME={n_f_vic:,} | "

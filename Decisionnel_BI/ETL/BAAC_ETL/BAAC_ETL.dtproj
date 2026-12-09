@@ -12,7 +12,7 @@
   <DataSourceViews />
   <DeploymentModelSpecificContent>
     <Manifest>
-      <SSIS:Project SSIS:ProtectionLevel="EncryptSensitiveWithUserKey" xmlns:SSIS="www.microsoft.com/SqlServer/SSIS">
+      <SSIS:Project SSIS:ProtectionLevel="DontSaveSensitive" xmlns:SSIS="www.microsoft.com/SqlServer/SSIS">
         <SSIS:Properties>
           <SSIS:Property SSIS:Name="ID">{d1e24f42-a4c1-4ac9-85a9-2d55e13a8bae}</SSIS:Property>
           <SSIS:Property SSIS:Name="Name">BAAC_ETL</SSIS:Property>
@@ -26,7 +26,7 @@
           <SSIS:Property SSIS:Name="CreatorComputerName">LAPTOP-80C6VBPV</SSIS:Property>
           <SSIS:Property SSIS:Name="Description">
           </SSIS:Property>
-          <SSIS:Property SSIS:Name="PasswordVerifier" SSIS:Sensitive="1">AQAAANCMnd8BFdERjHoAwE/Cl+sBAAAAjdae1/oDh0q2usCuhHWPrwAAAAACAAAAAAAQZgAAAAEAACAAAAA8i3WhKawGWqfjbDcvwgy831/9f3XxQlxNjNRFF1cI8QAAAAAOgAAAAAIAACAAAAA/wz4+bGYofg+lENh0AflrKUQO/3kpv/itWmEztdpbMpAAAAD++ewqcCc9OLt++rsbQDXjJ16i5je/fTpM44HTbspPjUGfoM8Tz3W1iXmG7M/3xHtuEVgS84UmD9ONUf7G1bw9qTSnWvpsPMV15UIkQIRrzFN0EswZR/l3IILANZ94C/4NFsrqemolPG7z6mxVbes0J0fm0nk8uuSyMyiiordWCnet+j8H6FAr8yGY4gKlTbpAAAAA5YuPv+AufAqRnmkLp3JKMF841ZlJUg3rrGZUuMf4OuKkBdW3QkxakltTlc0b0ehxvZzAPMMU0eHHSFsn5Yavug==</SSIS:Property>
+          
           <SSIS:Property SSIS:Name="FormatVersion">1</SSIS:Property>
         </SSIS:Properties>
         <SSIS:Packages>
@@ -53,7 +53,7 @@
                 <SSIS:Property SSIS:Name="PackageFormatVersion">8</SSIS:Property>
                 <SSIS:Property SSIS:Name="Description">
                 </SSIS:Property>
-                <SSIS:Property SSIS:Name="ProtectionLevel">1</SSIS:Property>
+                <SSIS:Property SSIS:Name="ProtectionLevel">0</SSIS:Property>
               </SSIS:Properties>
               <SSIS:Parameters>
                 <SSIS:Parameter SSIS:Name="CM.LAPTOP-80C6VBPV\SQLEXPRESS.BAAC_ODS.ConnectByProxy">
@@ -367,7 +367,7 @@
                 <SSIS:Property SSIS:Name="PackageFormatVersion">8</SSIS:Property>
                 <SSIS:Property SSIS:Name="Description">
                 </SSIS:Property>
-                <SSIS:Property SSIS:Name="ProtectionLevel">1</SSIS:Property>
+                <SSIS:Property SSIS:Name="ProtectionLevel">0</SSIS:Property>
               </SSIS:Properties>
               <SSIS:Parameters>
                 <SSIS:Parameter SSIS:Name="CM.LAPTOP-80C6VBPV\SQLEXPRESS.BAAC_DWH.ConnectByProxy">
@@ -681,7 +681,7 @@
                 <SSIS:Property SSIS:Name="PackageFormatVersion">8</SSIS:Property>
                 <SSIS:Property SSIS:Name="Description">
                 </SSIS:Property>
-                <SSIS:Property SSIS:Name="ProtectionLevel">1</SSIS:Property>
+                <SSIS:Property SSIS:Name="ProtectionLevel">0</SSIS:Property>
               </SSIS:Properties>
               <SSIS:Parameters />
             </SSIS:PackageMetaData>
@@ -698,7 +698,7 @@
                 <SSIS:Property SSIS:Name="PackageFormatVersion">8</SSIS:Property>
                 <SSIS:Property SSIS:Name="Description">
                 </SSIS:Property>
-                <SSIS:Property SSIS:Name="ProtectionLevel">1</SSIS:Property>
+                <SSIS:Property SSIS:Name="ProtectionLevel">0</SSIS:Property>
               </SSIS:Properties>
               <SSIS:Parameters>
                 <SSIS:Parameter SSIS:Name="Pa">
@@ -1026,7 +1026,7 @@
                 <SSIS:Property SSIS:Name="PackageFormatVersion">8</SSIS:Property>
                 <SSIS:Property SSIS:Name="Description">
                 </SSIS:Property>
-                <SSIS:Property SSIS:Name="ProtectionLevel">1</SSIS:Property>
+                <SSIS:Property SSIS:Name="ProtectionLevel">0</SSIS:Property>
               </SSIS:Properties>
               <SSIS:Parameters>
                 <SSIS:Parameter SSIS:Name="CM.LAPTOP-80C6VBPV\SQLEXPRESS.BAAC_DWH.ConnectByProxy">

@@ -112,7 +112,10 @@ def charger_csv(chemin_fichier):
     }
     df = df.rename(columns=renommage)
 
-    # Normalisation des cellules vides ou blanches en NULL SQL
+    # Normalisation des espaces insécables ONISR (\xa0, \u202f), trim et cellules vides -> NULL SQL
+    df = df.replace(r"[\u00a0\u202f]", " ", regex=True)
+    for col in df.columns:
+        df[col] = df[col].str.strip()
     df = df.where(df.notna(), other=None)
     df = df.replace(r"^\s*$", None, regex=True)
     return df
@@ -135,7 +138,7 @@ def resoudre_chemin_csv(prefixe, annee):
 
 def detecter_ressources_api(annee_min=ANNEE_MIN):
     url = API_URL
-    par_annee = {}
+    par_annee = {}  # annee -> table -> (score, url)
 
     while url:
         resp = requests.get(url, timeout=30)
@@ -147,7 +150,11 @@ def detecter_ressources_api(annee_min=ANNEE_MIN):
                 continue
 
             texte = f"{res.get('title', '')} {res.get('url', '')}"
-            if "immatricul" in texte.lower():
+            texte_low = texte.lower()
+            if "immatricul" in texte_low:
+                continue
+            # Ignore les archives agrégées multi-années (ex. 2005-2024)
+            if re.search(r"20\d{2}[-_]20\d{2}", texte_low):
                 continue
 
             for table, motif in MOTIFS_TABLES.items():
@@ -155,12 +162,22 @@ def detecter_ressources_api(annee_min=ANNEE_MIN):
                 if m:
                     annee = int(m.group(m.lastindex))
                     if annee >= annee_min:
-                        par_annee.setdefault(annee, {})[table] = res["url"]
+                        # Priorité déterministe : CSV standard (non _excel) puis dernière mise à jour
+                        est_standard = 0 if "excel" in texte_low else 1
+                        last_mod = res.get("last_modified") or ""
+                        score = (est_standard, last_mod)
+                        actuel = par_annee.setdefault(annee, {}).get(table)
+                        if actuel is None or score > actuel[0]:
+                            par_annee[annee][table] = (score, res["url"])
                     break
 
         url = (payload.get("links") or {}).get("next") or payload.get("next_page")
 
-    return {a: fichiers for a, fichiers in sorted(par_annee.items()) if len(fichiers) == 4}
+    return {
+        a: {t: info[1] for t, info in fichiers.items()}
+        for a, fichiers in sorted(par_annee.items())
+        if len(fichiers) == 4
+    }
 
 
 def _annees_communes(conn, tables_qualifiees):
@@ -198,13 +215,21 @@ def obtenir_etat_couches(engine_stg):
 
 
 def telecharger_csv(url, chemin_dest):
+    """Téléchargement atomique via fichier temporaire .part pour éviter tout CSV tronqué."""
     os.makedirs(os.path.dirname(chemin_dest), exist_ok=True)
-    with requests.get(url, stream=True, timeout=60) as r:
-        r.raise_for_status()
-        with open(chemin_dest, "wb") as f:
-            for chunk in r.iter_content(chunk_size=1024 * 256):
-                if chunk:
-                    f.write(chunk)
+    chemin_tmp = chemin_dest + ".part"
+    try:
+        with requests.get(url, stream=True, timeout=60) as r:
+            r.raise_for_status()
+            with open(chemin_tmp, "wb") as f:
+                for chunk in r.iter_content(chunk_size=1024 * 256):
+                    if chunk:
+                        f.write(chunk)
+        os.replace(chemin_tmp, chemin_dest)
+    except Exception:
+        if os.path.exists(chemin_tmp):
+            os.remove(chemin_tmp)
+        raise
 
 
 def charger_staging_annee(engine_stg, annee, urls_annee):
@@ -267,7 +292,19 @@ def main():
     print(" DÉTECTION AUTOMATIQUE DES MILLÉSIMES BAAC (API data.gouv.fr)")
     print("=" * 70)
 
-    api_annees = detecter_ressources_api(ANNEE_MIN)
+    # En mode --force, autorise le rechargement hors-ligne si les CSV sont déjà dans Data/
+    if annees_forcees:
+        tous_locaux = all(
+            os.path.exists(resoudre_chemin_csv(prefixe, a))
+            for a in annees_forcees
+            for prefixe, _ in TABLES_FICHIERS
+        )
+        if tous_locaux:
+            api_annees = {}
+        else:
+            api_annees = detecter_ressources_api(ANNEE_MIN)
+    else:
+        api_annees = detecter_ressources_api(ANNEE_MIN)
     stg_annees, ods_annees, dwh_annees = obtenir_etat_couches(engine)
     chaine_complete = stg_annees & ods_annees & dwh_annees
 

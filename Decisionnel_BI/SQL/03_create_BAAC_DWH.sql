@@ -151,11 +151,14 @@ CREATE TABLE dbo.DIM_GRAVITE (
 GO
 
 -- =====================================================================
---  3. LES 2 TABLES DE FAITS (100 % CLÉS TECHNIQUES TK_ ET MESURES)
+--  3. LES 2 TABLES DE FAITS (CLÉS TECHNIQUES TK_, DIMENSION DÉGÉNÉRÉE Num_Acc)
 -- =====================================================================
 
--- 3.1 FAIT_ACCIDENT (grain : 1 accident corporel, relié à sa voie principale)
+-- 3.1 FAIT_ACCIDENT (grain : 1 accident corporel, relié à sa voie principale et à BRIDGE_ACCIDENT_LIEU via Num_Acc)
 CREATE TABLE dbo.FAIT_ACCIDENT (
+    -- Dimension dégénérée & clé primaire clusterisée (supprime le Heap et relie BRIDGE_ACCIDENT_LIEU / FAIT_VICTIME)
+    Num_Acc             NVARCHAR(20) NOT NULL,
+
     -- Clés Étrangères Techniques (100 % TK_)
     tk_temps            INT NOT NULL,
     tk_localisation     INT NOT NULL,
@@ -172,7 +175,8 @@ CREATE TABLE dbo.FAIT_ACCIDENT (
     annee_source                INT,
     date_chargement             DATETIME DEFAULT GETDATE(),
 
-    -- Contraintes d'intégrité référentielle
+    -- Clé primaire et contraintes d'intégrité référentielle
+    CONSTRAINT PK_FAIT_ACCIDENT  PRIMARY KEY CLUSTERED (Num_Acc),
     CONSTRAINT FK_FAIT_ACC_TEMPS FOREIGN KEY (tk_temps)        REFERENCES dbo.DIM_TEMPS(tk_temps),
     CONSTRAINT FK_FAIT_ACC_LOC   FOREIGN KEY (tk_localisation) REFERENCES dbo.DIM_LOCALISATION(tk_localisation),
     CONSTRAINT FK_FAIT_ACC_COND  FOREIGN KEY (tk_conditions)   REFERENCES dbo.DIM_CONDITIONS(tk_conditions),
@@ -180,8 +184,11 @@ CREATE TABLE dbo.FAIT_ACCIDENT (
 );
 GO
 
--- 3.2 FAIT_VICTIME (grain : 1 usager impliqué)
+-- 3.2 FAIT_VICTIME (grain : 1 usager impliqué ; Num_Acc permet DISTINCTCOUNT d'accidents sur Pages 4-5)
 CREATE TABLE dbo.FAIT_VICTIME (
+    -- Dimension dégénérée (lien direct vers FAIT_ACCIDENT et BRIDGE_ACCIDENT_LIEU)
+    Num_Acc             NVARCHAR(20) NOT NULL,
+
     -- Clés Étrangères Techniques (100 % TK_)
     tk_temps            INT NOT NULL,
     tk_localisation     INT NOT NULL,
@@ -201,6 +208,7 @@ CREATE TABLE dbo.FAIT_VICTIME (
     date_chargement     DATETIME DEFAULT GETDATE(),
 
     -- Contraintes d'intégrité référentielle
+    CONSTRAINT FK_FAIT_VIC_ACC   FOREIGN KEY (Num_Acc)          REFERENCES dbo.FAIT_ACCIDENT(Num_Acc),
     CONSTRAINT FK_FAIT_VIC_TEMPS FOREIGN KEY (tk_temps)         REFERENCES dbo.DIM_TEMPS(tk_temps),
     CONSTRAINT FK_FAIT_VIC_LOC   FOREIGN KEY (tk_localisation)  REFERENCES dbo.DIM_LOCALISATION(tk_localisation),
     CONSTRAINT FK_FAIT_VIC_COND  FOREIGN KEY (tk_conditions)    REFERENCES dbo.DIM_CONDITIONS(tk_conditions),
@@ -211,7 +219,7 @@ CREATE TABLE dbo.FAIT_VICTIME (
 );
 GO
 
--- 3.3 BRIDGE_ACCIDENT_LIEU (conservation intégrale des lieux multiples 2023+)
+-- 3.3 BRIDGE_ACCIDENT_LIEU (conservation intégrale des lieux multiples 2023+, reliée à FAIT_ACCIDENT via Num_Acc)
 --     Conserve 100 % des lignes de ODS_LIEUX sans altérer le grain additif de FAIT_ACCIDENT.
 CREATE TABLE dbo.BRIDGE_ACCIDENT_LIEU (
     tk_accident_lieu    INT IDENTITY(1,1) PRIMARY KEY,
@@ -223,6 +231,7 @@ CREATE TABLE dbo.BRIDGE_ACCIDENT_LIEU (
     annee_source        INT          NOT NULL,
     date_chargement     DATETIME     DEFAULT GETDATE(),
 
+    CONSTRAINT FK_BRIDGE_FAIT_ACC   FOREIGN KEY (Num_Acc)       REFERENCES dbo.FAIT_ACCIDENT(Num_Acc),
     CONSTRAINT FK_BRIDGE_LIEU_ROUTE FOREIGN KEY (tk_lieu_route) REFERENCES dbo.DIM_LIEU_ROUTE(tk_lieu_route)
 );
 GO
@@ -327,6 +336,8 @@ GO
 -- =====================================================================
 CREATE NONCLUSTERED INDEX IX_FAIT_ACC_Annee      ON dbo.FAIT_ACCIDENT (annee_source);
 CREATE NONCLUSTERED INDEX IX_FAIT_VIC_Annee      ON dbo.FAIT_VICTIME (annee_source);
+CREATE NONCLUSTERED INDEX IX_FAIT_VIC_NumAcc     ON dbo.FAIT_VICTIME (Num_Acc);
 CREATE NONCLUSTERED INDEX IX_BRIDGE_LIEU_Annee   ON dbo.BRIDGE_ACCIDENT_LIEU (annee_source, Num_Acc);
+CREATE NONCLUSTERED INDEX IX_BRIDGE_LIEU_NumAcc  ON dbo.BRIDGE_ACCIDENT_LIEU (Num_Acc);
 CREATE NONCLUSTERED INDEX IX_BRIDGE_LIEU_Route   ON dbo.BRIDGE_ACCIDENT_LIEU (tk_lieu_route);
 GO

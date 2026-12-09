@@ -80,10 +80,10 @@ API data.gouv.fr (CSV BAAC : caracteristiques, lieux, vehicules, usagers)
 
 ## Prérequis
 
-- **SQL Server 2022 Express** (ou édition supérieure) + **SSMS**
+- **SQL Server 2022/2025 Express** (ou édition supérieure) + **SSMS**
 - **ODBC Driver 17 for SQL Server** et **Microsoft OLE DB Driver for SQL Server (`MSOLEDBSQL`)**
 - **Python 3.10+** avec les dépendances listées dans `requirements.txt`
-- **Visual Studio 2022** avec l'extension *SQL Server Integration Services Projects* (pour ouvrir `ETL/BAAC_ETL/BAAC_ETL.sln`)
+- **Visual Studio 2022** avec l'extension *SQL Server Integration Services Projects* (`ProtectionLevel = DontSaveSensitive` pour ouverture portable sans clé utilisateur)
 - **Microsoft Power BI Desktop** (pour ouvrir `PowerBI/REPORTING_MOURAD_TOGNIFODE.pbix`)
 
 ---
