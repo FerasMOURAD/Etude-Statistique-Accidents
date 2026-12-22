@@ -1,6 +1,6 @@
 # Accidents Corporels de la Circulation (France) — Stats, Machine Learning & BI
 
-Ce projet universitaire (**BUT Science des Données — 3e année, Université de Lille**, réalisé en binôme par **Feras Mourad** et **Arsène Tognifode**) exploite les bases officielles **BAAC** (ONISR / Ministère de l'Intérieur, `data.gouv.fr`) enrichies par les populations légales 2024 de l'**INSEE** à travers **trois volets complémentaires** :
+Ce projet universitaire (**BUT Science des Données — 3e année, Université de Lille**) exploite les bases officielles **BAAC** (ONISR / Ministère de l'Intérieur, `data.gouv.fr`) enrichies par les populations légales 2024 de l'**INSEE** à travers **trois volets complémentaires** :
 
 1. **Analyse statistique, économétrie & spatialisation (R — 2024)** : `50 486` accidents corporels en France métropolitaine continentale (`94` départements), tests non paramétriques, régression linéaire multiple (`stepAIC`, erreurs robustes HC3, tests de Wald) et autocorrélation spatiale (Moran *I*, Geary *C*).
 2. **Data Mining & Machine Learning (Python — 2024)** : benchmark de régression (`kNN`, `Random Forest`, `XGBoost`) sur le même découpage `train`/`test` que R (`35 340 / 15 146`), importance par permutation, étude d'ablation, diagnostic stratifié des erreurs et prolongement opérationnel en classification (`1` vs `2+` victimes).
