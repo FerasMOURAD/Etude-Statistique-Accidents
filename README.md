@@ -1,6 +1,6 @@
 # Étude Statistique, Spatiale et Prédictive des Accidents Corporels (France — 2024)
 
-Ce projet universitaire (BUT Science des Données — 2e année) analyse les **50 486 accidents corporels de la circulation** survenus en 2024 en France métropolitaine continentale (94 départements), à partir des bases officielles **BAAC** (ONISR / Ministère de l'Intérieur) enrichies par les populations légales 2024 de l'**INSEE**.
+Ce projet universitaire (BUT Science des Données — 3e année) analyse les **50 486 accidents corporels de la circulation** survenus en 2024 en France métropolitaine continentale (94 départements), à partir des bases officielles **BAAC** (ONISR / Ministère de l'Intérieur) enrichies par les populations légales 2024 de l'**INSEE**.
 
 ---
 
